@@ -454,7 +454,37 @@ client.on('messageCreate', async (message) => {
             } else if (item.type === 'decoration') {
                 user.decorations.push(item.id);
             } else if (item.type === 'role') {
-                await message.reply(`✅ Role purchased! (Note: Role ID needs to be configured by admin)`);
+                if (!item.roleId) {
+                    user.snowflakes += item.price;
+                    await saveData();
+                    return message.reply('❌ This role has not been configured yet! Contact an admin. (Refunded)');
+                }
+                
+                try {
+                    const member = await message.guild.members.fetch(message.author.id);
+                    const role = await message.guild.roles.fetch(item.roleId);
+                    
+                    if (!role) {
+                        user.snowflakes += item.price;
+                        await saveData();
+                        return message.reply('❌ Role not found in server! Contact an admin. (Refunded)');
+                    }
+                    
+                    if (member.roles.cache.has(item.roleId)) {
+                        user.snowflakes += item.price;
+                        await saveData();
+                        return message.reply('❌ You already have this role! (Refunded)');
+                    }
+                    
+                    await member.roles.add(role);
+                    await saveData();
+                    return message.reply(`✅ Successfully purchased **${item.name}** for ${item.price} ❄️! Role granted!`);
+                } catch (error) {
+                    console.error('Error granting role:', error);
+                    user.snowflakes += item.price;
+                    await saveData();
+                    return message.reply('❌ Failed to grant role! The bot may lack permissions. (Refunded)');
+                }
             }
             
             await saveData();
