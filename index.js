@@ -2071,6 +2071,183 @@ client.on('interactionCreate', async (interaction) => {
             }
         }
         
+        else if (interaction.customId.startsWith('duel_accept_') || interaction.customId.startsWith('duel_decline_')) {
+            const action = interaction.customId.split('_')[1];
+            const challengerId = interaction.customId.split('_')[2];
+            
+            if (!gameData.activeDuels || !gameData.activeDuels[challengerId]) {
+                return await interaction.update({ content: '❌ This duel invitation has expired!', embeds: [], components: [] });
+            }
+            
+            const duel = gameData.activeDuels[challengerId];
+            
+            if (interaction.user.id !== duel.opponent) {
+                return await interaction.reply({ content: '❌ This duel challenge is not for you!', ephemeral: true });
+            }
+            
+            if (action === 'decline') {
+                delete gameData.activeDuels[duel.challenger];
+                delete gameData.activeDuels[duel.opponent];
+                await saveData();
+                
+                const embed = new EmbedBuilder()
+                    .setColor('#808080')
+                    .setTitle('⚔️ Duel Declined')
+                    .setDescription(`${interaction.user.username} declined the duel challenge.`)
+                    .setTimestamp();
+                
+                return await interaction.update({ embeds: [embed], components: [] });
+            }
+            
+            duel.status = 'active';
+            duel.rounds = [];
+            duel.scores = { [duel.challenger]: 0, [duel.opponent]: 0 };
+            duel.currentRound = 1;
+            duel.moves = {};
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('⚔️ DUEL BEGINS!')
+                .setDescription(`**Round 1 of 3**\n\nBoth players, choose your move!\n\n⚔️ **Attack** - Beats Special, loses to Defend\n🛡️ **Defend** - Beats Attack, loses to Special\n✨ **Special** - Beats Defend, loses to Attack`)
+                .setFooter({ text: 'Choose wisely! Best of 3 wins!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`duel_move_attack_${challengerId}`)
+                        .setLabel('⚔️ Attack')
+                        .setStyle(ButtonStyle.Danger),
+                    new ButtonBuilder()
+                        .setCustomId(`duel_move_defend_${challengerId}`)
+                        .setLabel('🛡️ Defend')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId(`duel_move_special_${challengerId}`)
+                        .setLabel('✨ Special')
+                        .setStyle(ButtonStyle.Success)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+        }
+        
+        else if (interaction.customId.startsWith('duel_move_')) {
+            const parts = interaction.customId.split('_');
+            const move = parts[2];
+            const challengerId = parts[3];
+            
+            if (!gameData.activeDuels || !gameData.activeDuels[challengerId]) {
+                return await interaction.reply({ content: '❌ This duel is no longer active!', ephemeral: true });
+            }
+            
+            const duel = gameData.activeDuels[challengerId];
+            
+            if (interaction.user.id !== duel.challenger && interaction.user.id !== duel.opponent) {
+                return await interaction.reply({ content: '❌ You are not part of this duel!', ephemeral: true });
+            }
+            
+            if (duel.moves[interaction.user.id]) {
+                return await interaction.reply({ content: '❌ You already chose your move this round!', ephemeral: true });
+            }
+            
+            duel.moves[interaction.user.id] = move;
+            await saveData();
+            
+            if (!duel.moves[duel.challenger] || !duel.moves[duel.opponent]) {
+                return await interaction.reply({ content: `✅ You chose **${move}**! Waiting for opponent...`, ephemeral: true });
+            }
+            
+            const challengerMove = duel.moves[duel.challenger];
+            const opponentMove = duel.moves[duel.opponent];
+            
+            let roundWinner = null;
+            if (challengerMove === opponentMove) {
+                roundWinner = 'tie';
+            } else if (
+                (challengerMove === 'attack' && opponentMove === 'special') ||
+                (challengerMove === 'defend' && opponentMove === 'attack') ||
+                (challengerMove === 'special' && opponentMove === 'defend')
+            ) {
+                roundWinner = duel.challenger;
+                duel.scores[duel.challenger]++;
+            } else {
+                roundWinner = duel.opponent;
+                duel.scores[duel.opponent]++;
+            }
+            
+            duel.rounds.push({
+                round: duel.currentRound,
+                moves: { [duel.challenger]: challengerMove, [duel.opponent]: opponentMove },
+                winner: roundWinner
+            });
+            
+            const challengerScore = duel.scores[duel.challenger];
+            const opponentScore = duel.scores[duel.opponent];
+            
+            let resultText = '';
+            if (roundWinner === 'tie') {
+                resultText = `**Round ${duel.currentRound}: TIE!**\nBoth chose ${challengerMove}!`;
+            } else {
+                const winnerUser = await client.users.fetch(roundWinner);
+                resultText = `**Round ${duel.currentRound}: ${winnerUser.username} wins!**\n<@${duel.challenger}>: ${challengerMove} vs <@${duel.opponent}>: ${opponentMove}`;
+            }
+            
+            if (challengerScore >= 2 || opponentScore >= 2) {
+                const finalWinnerId = challengerScore >= 2 ? duel.challenger : duel.opponent;
+                const finalLoserId = challengerScore >= 2 ? duel.opponent : duel.challenger;
+                
+                const winner = getUser(finalWinnerId);
+                const loser = getUser(finalLoserId);
+                
+                winner.snowflakes += duel.bet;
+                loser.snowflakes -= duel.bet;
+                winner.snowballStats.wins++;
+                loser.snowballStats.losses++;
+                
+                delete gameData.activeDuels[duel.challenger];
+                delete gameData.activeDuels[duel.opponent];
+                await saveData();
+                
+                const finalWinnerUser = await client.users.fetch(finalWinnerId);
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('🏆 DUEL COMPLETE!')
+                    .setDescription(`${resultText}\n\n**WINNER: ${finalWinnerUser.username}!**\n\n📊 **Final Score:** ${challengerScore} - ${opponentScore}\n💰 **Prize:** ${duel.bet} ❄️`)
+                    .setTimestamp();
+                
+                await interaction.update({ embeds: [embed], components: [] });
+            } else {
+                duel.currentRound++;
+                duel.moves = {};
+                await saveData();
+                
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle(`⚔️ Round ${duel.currentRound} of 3`)
+                    .setDescription(`${resultText}\n\n📊 **Score:** <@${duel.challenger}> ${challengerScore} - ${opponentScore} <@${duel.opponent}>\n\nChoose your next move!`)
+                    .setTimestamp();
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId(`duel_move_attack_${challengerId}`)
+                            .setLabel('⚔️ Attack')
+                            .setStyle(ButtonStyle.Danger),
+                        new ButtonBuilder()
+                            .setCustomId(`duel_move_defend_${challengerId}`)
+                            .setLabel('🛡️ Defend')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId(`duel_move_special_${challengerId}`)
+                            .setLabel('✨ Special')
+                            .setStyle(ButtonStyle.Success)
+                    );
+                
+                await interaction.update({ embeds: [embed], components: [row] });
+            }
+        }
+        
     } catch (error) {
         console.error('Error handling interaction:', error);
         if (!interaction.replied && !interaction.deferred) {
