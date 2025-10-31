@@ -835,9 +835,15 @@ client.on('messageCreate', async (message) => {
             user.cooldowns.mine = now;
             const mined = Math.floor(Math.random() * 50 + 25);
             user.snowflakes += mined;
+            
+            const materials = ['wrapping_paper', 'ribbon', 'bow', 'glitter', 'star_dust'];
+            const randomMaterial = materials[Math.floor(Math.random() * materials.length)];
+            const materialAmount = Math.floor(Math.random() * 2) + 1;
+            user.materials[randomMaterial] = (user.materials[randomMaterial] || 0) + materialAmount;
+            
             await saveData();
             
-            await message.reply(`⛏️ You mined **${mined} ❄️** from the frozen ground!`);
+            await message.reply(`⛏️ You mined **${mined} ❄️** and **${materialAmount} ${randomMaterial}** from the frozen ground!`);
         }
         
         else if (command === 'gift') {
@@ -1559,7 +1565,7 @@ client.on('messageCreate', async (message) => {
             user.snowflakes += rewards.snowflakes;
             user.cookies += rewards.cookies;
             
-            if (Math.random() < 0.3) {
+            if (Math.random() < 0.6) {
                 const materials = ['wrapping_paper', 'ribbon', 'bow', 'glitter', 'star_dust'];
                 const randomMaterial = materials[Math.floor(Math.random() * materials.length)];
                 const amount = Math.floor(Math.random() * 3) + 1;
