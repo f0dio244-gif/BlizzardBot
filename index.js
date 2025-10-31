@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, Collection } = require('discord.js');
+const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, Collection, AttachmentBuilder } = require('discord.js');
 const fs = require('fs').promises;
 const path = require('path');
 
@@ -12,6 +12,9 @@ const client = new Client({
 });
 
 const TREE_CHANNEL_ID = '1432733647663927347';
+const TREE_NOTIFICATION_CHANNEL = '1414699786745024612';
+const NEWS_CHANNEL_ID = '1396482612247134348';
+const NEWS_ROLE_ID = '1433844612002218014';
 const DATA_DIR = './data';
 const PREFIX = '!';
 
@@ -22,19 +25,46 @@ let gameData = {
         xp: 0,
         xpNeeded: 100,
         modifier: 1,
-        lastUpdate: Date.now()
+        lastUpdate: Date.now(),
+        decorations: []
     },
     snowballFights: {},
     avalancheActive: false,
+    currentWeather: null,
+    weatherEnd: 0,
+    elfStormActive: false,
+    elfStormProgress: 0,
+    elfStormTarget: 0,
+    snowmanBuilder: null,
+    secretGifter: null,
+    reindeerRace: null,
     shopItems: [
         { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, roleId: 1432776246919430254 },
         { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, roleId: 1432776173712179324 },
         { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, roleId: 1432776246919430254 },
+        { id: 'role4', name: '🍪 Cookie Crusher', type: 'role', price: 2000, roleId: '1433840908541100164' },
+        { id: 'role5', name: '🦌 Raindeers', type: 'role', price: 2500, roleId: '1433841457113993367' },
+        { id: 'role6', name: '🔥 Firecrackers', type: 'role', price: 3000, roleId: '1433841755043922080' },
+        { id: 'role7', name: '🎁 Gift Master', type: 'role', price: 3500, roleId: '1433841922258112552' },
+        { id: 'role8', name: '🌨️ Master Snowballer', type: 'role', price: 4000, roleId: '1433842073269964821' },
         { id: 'snowball_speed', name: 'Speed Snowball', type: 'upgrade', price: 300, description: '+10% accuracy' },
         { id: 'snowball_heavy', name: 'Heavy Snowball', type: 'upgrade', price: 400, description: '+20% damage' },
+        { id: 'tree_star', name: '⭐ Tree Star', type: 'decoration', price: 500 },
         { id: 'tree_ornament_red', name: '🔴 Red Ornament', type: 'decoration', price: 150 },
         { id: 'tree_ornament_blue', name: '🔵 Blue Ornament', type: 'decoration', price: 150 },
+        { id: 'tree_ornament_gold', name: '🟡 Gold Ornament', type: 'decoration', price: 200 },
         { id: 'tree_lights', name: '💡 Tree Lights', type: 'decoration', price: 250 },
+        { id: 'tree_candy_cane', name: '🍬 Candy Cane', type: 'decoration', price: 180 },
+        { id: 'tree_bell', name: '🔔 Jingle Bell', type: 'decoration', price: 220 },
+        { id: 'tree_snowflake', name: '❄️ Snowflake Decoration', type: 'decoration', price: 170 },
+        { id: 'tree_gift', name: '🎁 Gift Box', type: 'decoration', price: 300 },
+        { id: 'tree_angel', name: '👼 Angel', type: 'decoration', price: 600 },
+    ],
+    craftingRecipes: [
+        { id: 'common_gift', name: 'Common Gift', materials: { 'wrapping_paper': 2, 'ribbon': 1 }, rarity: 'common' },
+        { id: 'rare_gift', name: 'Rare Gift', materials: { 'wrapping_paper': 3, 'ribbon': 2, 'bow': 1 }, rarity: 'rare' },
+        { id: 'epic_gift', name: 'Epic Gift', materials: { 'wrapping_paper': 5, 'ribbon': 3, 'bow': 2, 'glitter': 1 }, rarity: 'epic' },
+        { id: 'legendary_gift', name: 'Legendary Gift', materials: { 'wrapping_paper': 10, 'ribbon': 5, 'bow': 3, 'glitter': 3, 'star_dust': 1 }, rarity: 'legendary' },
     ],
     triviaQuestions: [
         { question: 'What is the freezing point of water in Celsius?', answer: '0', reward: 50 },
@@ -58,7 +88,29 @@ async function loadData() {
     try {
         const dataPath = path.join(DATA_DIR, 'gamedata.json');
         const data = await fs.readFile(dataPath, 'utf8');
-        gameData = JSON.parse(data);
+        const savedData = JSON.parse(data);
+        
+        gameData = {
+            ...gameData,
+            ...savedData,
+            tree: {
+                ...gameData.tree,
+                ...savedData.tree,
+                decorations: savedData.tree?.decorations || []
+            },
+            shopItems: gameData.shopItems,
+            craftingRecipes: gameData.craftingRecipes,
+            triviaQuestions: gameData.triviaQuestions,
+            currentWeather: savedData.currentWeather || null,
+            weatherEnd: savedData.weatherEnd || 0,
+            elfStormActive: savedData.elfStormActive || false,
+            elfStormProgress: savedData.elfStormProgress || 0,
+            elfStormTarget: savedData.elfStormTarget || 0,
+            snowmanBuilder: savedData.snowmanBuilder || null,
+            secretGifter: savedData.secretGifter || null,
+            reindeerRace: savedData.reindeerRace || null
+        };
+        
         console.log('✅ Game data loaded successfully');
     } catch (error) {
         if (error.code === 'ENOENT') {
@@ -83,6 +135,7 @@ function getUser(userId) {
     if (!gameData.users[userId]) {
         gameData.users[userId] = {
             snowflakes: 100,
+            cookies: 50,
             treeContributions: 0,
             snowballStats: {
                 hits: 0,
@@ -97,38 +150,75 @@ function getUser(userId) {
             lastDaily: 0,
             loginStreak: 0,
             snowmanParts: [],
-            cooldowns: {}
+            cooldowns: {},
+            materials: {},
+            gifts: [],
+            giftPrefix: null,
+            craftedGifts: [],
+            reindeerWins: 0
         };
+    } else {
+        const user = gameData.users[userId];
+        if (user.cookies === undefined) user.cookies = 50;
+        if (!user.materials) user.materials = {};
+        if (!user.gifts) user.gifts = [];
+        if (user.giftPrefix === undefined) user.giftPrefix = null;
+        if (!user.craftedGifts) user.craftedGifts = [];
+        if (user.reindeerWins === undefined) user.reindeerWins = 0;
     }
     return gameData.users[userId];
 }
 
 function generateTreeVisual(level, xp, xpNeeded) {
     const progress = Math.floor((xp / xpNeeded) * 10);
-    const treeSize = Math.min(5 + Math.floor(level / 3), 15);
     
-    let tree = '```\n';
-    tree += '        ⭐\n';
+    let description = `🎄 **Tree Level:** ${level}\n`;
+    description += `📊 **Progress:** [${'█'.repeat(progress)}${'░'.repeat(10 - progress)}] ${xp}/${xpNeeded} XP\n`;
+    description += `✨ **XP Modifier:** x${gameData.tree.modifier}\n\n`;
     
-    for (let i = 0; i < treeSize; i++) {
-        const spaces = ' '.repeat(treeSize - i);
-        const stars = '🌲'.repeat(i + 1);
-        tree += spaces + stars + '\n';
+    if (gameData.tree.decorations && gameData.tree.decorations.length > 0) {
+        description += `**🎨 Tree Decorations:**\n`;
+        const decorationCounts = {};
+        gameData.tree.decorations.forEach(dec => {
+            decorationCounts[dec] = (decorationCounts[dec] || 0) + 1;
+        });
+        
+        Object.entries(decorationCounts).forEach(([decId, count]) => {
+            const item = gameData.shopItems.find(i => i.id === decId);
+            if (item) {
+                description += `${item.name} ${count > 1 ? `x${count}` : ''}\n`;
+            }
+        });
+    } else {
+        description += `*The tree is waiting for decorations! Visit the shop to add some festive cheer!*`;
     }
     
-    tree += '        |||\n';
-    tree += '       |||||\n';
-    tree += '```\n';
-    tree += `🎄 **Tree Level:** ${level}\n`;
-    tree += `📊 **Progress:** [${'█'.repeat(progress)}${'░'.repeat(10 - progress)}] ${xp}/${xpNeeded} XP\n`;
-    tree += `✨ **XP Modifier:** x${gameData.tree.modifier}`;
-    
-    return tree;
+    return description;
+}
+
+function getTreeAttachment() {
+    return new AttachmentBuilder('./assets/christmas_tree.png', { name: 'christmas_tree.png' });
 }
 
 async function updateTree(channel, xpGain) {
     const actualGain = Math.floor(xpGain * gameData.tree.modifier);
     gameData.tree.xp += actualGain;
+    
+    if (actualGain >= 10) {
+        try {
+            const notifChannel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+            if (notifChannel) {
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('🎄 Tree XP Gained!')
+                    .setDescription(`The community tree just gained **${actualGain} XP**! Keep contributing!`)
+                    .setTimestamp();
+                await notifChannel.send({ embeds: [embed] });
+            }
+        } catch (error) {
+            console.error('Error sending tree notification:', error);
+        }
+    }
     
     let leveledUp = false;
     while (gameData.tree.xp >= gameData.tree.xpNeeded) {
@@ -142,14 +232,16 @@ async function updateTree(channel, xpGain) {
     await saveData();
     
     if (leveledUp) {
+        const attachment = getTreeAttachment();
         const embed = new EmbedBuilder()
             .setColor('#00ff00')
             .setTitle('🎄 TREE LEVEL UP! 🎄')
             .setDescription(generateTreeVisual(gameData.tree.level, gameData.tree.xp, gameData.tree.xpNeeded))
+            .setImage('attachment://christmas_tree.png')
             .setFooter({ text: `Everyone earned 50 ❄️ for leveling up the tree!` })
             .setTimestamp();
         
-        await channel.send({ embeds: [embed] });
+        await channel.send({ embeds: [embed], files: [attachment] });
         
         for (const userId in gameData.users) {
             gameData.users[userId].snowflakes += 50;
@@ -257,6 +349,155 @@ async function handleDailyReward(user, userId, username) {
     return message;
 }
 
+async function startWeatherEvent() {
+    const weathers = [
+        { name: '❄️ Blizzard', emoji: '❄️', snowflakeBonus: 1.5, cookieBonus: 1.2, duration: 600000 },
+        { name: '🌨️ Heavy Snow', emoji: '🌨️', snowflakeBonus: 1.3, cookieBonus: 1.1, duration: 900000 },
+        { name: '☃️ Perfect Snow Day', emoji: '☃️', snowflakeBonus: 2, cookieBonus: 1.5, duration: 300000 },
+        { name: '🎄 Festive Frost', emoji: '🎄', snowflakeBonus: 1.2, cookieBonus: 2, duration: 1200000 },
+    ];
+    
+    const weather = weathers[Math.floor(Math.random() * weathers.length)];
+    gameData.currentWeather = weather;
+    gameData.weatherEnd = Date.now() + weather.duration;
+    await saveData();
+    
+    const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+    if (channel) {
+        const embed = new EmbedBuilder()
+            .setColor('#87CEEB')
+            .setTitle(`${weather.emoji} Weather Alert: ${weather.name}!`)
+            .setDescription(`The weather has changed! Earn **${weather.snowflakeBonus}x** snowflakes and **${weather.cookieBonus}x** cookies from activities!`)
+            .setFooter({ text: `Active for ${Math.floor(weather.duration / 60000)} minutes` })
+            .setTimestamp();
+        await channel.send({ embeds: [embed] });
+    }
+    
+    setTimeout(async () => {
+        gameData.currentWeather = null;
+        await saveData();
+    }, weather.duration);
+}
+
+async function startElfStorm() {
+    gameData.elfStormActive = true;
+    gameData.elfStormProgress = 0;
+    gameData.elfStormTarget = Math.floor(Math.random() * 50) + 30;
+    await saveData();
+    
+    const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+    if (channel) {
+        const embed = new EmbedBuilder()
+            .setColor('#FF0000')
+            .setTitle('🧝 ELF EMOJI STORM! 🧝')
+            .setDescription(`Quick! Everyone spam the 🧝 emoji to boost Santa!\nTarget: ${gameData.elfStormTarget} emojis in 2 minutes!\nSanta will drop amazing gifts if you succeed!`)
+            .setTimestamp();
+        await channel.send({ embeds: [embed] });
+    }
+    
+    setTimeout(async () => {
+        if (gameData.elfStormProgress >= gameData.elfStormTarget) {
+            const rewards = ['common_gift', 'rare_gift', 'epic_gift'];
+            for (const userId in gameData.users) {
+                const user = gameData.users[userId];
+                const reward = rewards[Math.floor(Math.random() * rewards.length)];
+                user.gifts.push({ type: reward, timestamp: Date.now() });
+                user.snowflakes += Math.floor(Math.random() * 200) + 100;
+                user.cookies += Math.floor(Math.random() * 50) + 25;
+            }
+            await saveData();
+            
+            if (channel) {
+                const embed = new EmbedBuilder()
+                    .setColor('#00FF00')
+                    .setTitle('🎁 SANTA DELIVERED! 🎁')
+                    .setDescription(`You did it! Santa dropped gifts for everyone!\nEveryone received a random gift, snowflakes, and cookies!`)
+                    .setTimestamp();
+                await channel.send({ embeds: [embed] });
+            }
+        } else {
+            if (channel) {
+                await channel.send(`❌ Not enough elves! You only reached ${gameData.elfStormProgress}/${gameData.elfStormTarget} emojis.`);
+            }
+        }
+        gameData.elfStormActive = false;
+        gameData.elfStormProgress = 0;
+        await saveData();
+    }, 120000);
+}
+
+async function sendChristmasPoll() {
+    const polls = [
+        { question: 'Best Christmas song?', options: ['Jingle Bells', 'Silent Night', 'All I Want for Christmas', 'Last Christmas'] },
+        { question: 'Favorite Christmas treat?', options: ['Cookies', 'Hot Cocoa', 'Gingerbread', 'Candy Canes'] },
+        { question: 'Best Christmas movie?', options: ['Home Alone', 'Elf', 'The Grinch', 'Die Hard'] },
+        { question: 'Ideal Christmas weather?', options: ['Heavy Snow', 'Light Flurries', 'Clear & Cold', 'Blizzard'] },
+        { question: 'Best gift wrapping color?', options: ['Red & Green', 'Gold', 'Blue & Silver', 'Rainbow'] },
+    ];
+    
+    const poll = polls[Math.floor(Math.random() * polls.length)];
+    const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+    
+    if (channel) {
+        const embed = new EmbedBuilder()
+            .setColor('#FF69B4')
+            .setTitle('🎄 Christmas Poll!')
+            .setDescription(`**${poll.question}**\n\n${poll.options.map((opt, i) => `${i + 1}️⃣ ${opt}`).join('\n')}`)
+            .setFooter({ text: 'React with your favorite!' })
+            .setTimestamp();
+        
+        const msg = await channel.send({ embeds: [embed] });
+        for (let i = 0; i < poll.options.length; i++) {
+            await msg.react(`${i + 1}️⃣`);
+        }
+    }
+}
+
+async function sendNorthPoleNews() {
+    const news = [
+        '🎅 Santa has been spotted checking his list twice! Have you been naughty or nice?',
+        '🦌 Rudolph reports excellent flying conditions tonight! Perfect for gift deliveries!',
+        '🧝 The elves have just completed 1000 toys! Production is ahead of schedule!',
+        '❄️ The North Pole weather station reports record snowfall! Perfect for snowball fights!',
+        '🎄 Mrs. Claus baked 500 batches of cookies today! The elves are very happy!',
+        '📬 The mailroom received 10,000 letters today! Keep those wishes coming!',
+        '🔔 The reindeer are training hard for Christmas Eve! They\'re in top form!',
+        '🎁 Gift wrapping department reports they\'re running low on ribbon! Send help!',
+    ];
+    
+    const newsItem = news[Math.floor(Math.random() * news.length)];
+    const channel = await client.channels.fetch(NEWS_CHANNEL_ID).catch(() => null);
+    
+    if (channel) {
+        const embed = new EmbedBuilder()
+            .setColor('#C41E3A')
+            .setTitle('📰 North Pole News Flash!')
+            .setDescription(newsItem)
+            .setFooter({ text: 'Live from the North Pole' })
+            .setTimestamp();
+        
+        await channel.send({ content: `<@&${NEWS_ROLE_ID}>`, embeds: [embed] });
+    }
+}
+
+async function updateNickname(guild, userId, prefix) {
+    try {
+        const member = await guild.members.fetch(userId);
+        const currentNick = member.nickname || member.user.username;
+        const cleanNick = currentNick.replace(/^\[.*?\]\s*/, '');
+        const newNick = prefix ? `[${prefix}] ${cleanNick}` : cleanNick;
+        
+        if (newNick.length <= 32) {
+            await member.setNickname(newNick);
+            return true;
+        }
+        return false;
+    } catch (error) {
+        console.error('Error updating nickname:', error);
+        return false;
+    }
+}
+
 client.on('ready', async () => {
     console.log(`✅ Bot logged in as ${client.user.tag}`);
     
@@ -265,14 +506,16 @@ client.on('ready', async () => {
     
     const channel = await client.channels.fetch(TREE_CHANNEL_ID).catch(() => null);
     if (channel) {
+        const attachment = getTreeAttachment();
         const embed = new EmbedBuilder()
             .setColor('#00ff00')
-            .setTitle('🎄 Winter Tree Bot Online! 🎄')
+            .setTitle('🎄 Christmas Tree Bot Online! 🎄')
             .setDescription(generateTreeVisual(gameData.tree.level, gameData.tree.xp, gameData.tree.xpNeeded))
+            .setImage('attachment://christmas_tree.png')
             .setFooter({ text: 'Use !help to see all commands' })
             .setTimestamp();
         
-        await channel.send({ embeds: [embed] });
+        await channel.send({ embeds: [embed], files: [attachment] });
     }
     
     setInterval(async () => {
@@ -294,11 +537,40 @@ client.on('ready', async () => {
         }
     }, 300000);
     
+    setInterval(async () => {
+        if (Math.random() < 0.1 && !gameData.currentWeather) {
+            await startWeatherEvent();
+        }
+    }, 600000);
+    
+    setInterval(async () => {
+        if (Math.random() < 0.05 && !gameData.elfStormActive) {
+            await startElfStorm();
+        }
+    }, 900000);
+    
+    setInterval(async () => {
+        if (Math.random() < 0.3) {
+            await sendChristmasPoll();
+        }
+    }, 1800000);
+    
+    setInterval(async () => {
+        await sendNorthPoleNews();
+    }, 3600000);
+    
     setInterval(saveData, 60000);
 });
 
 client.on('messageCreate', async (message) => {
     if (message.author.bot) return;
+    
+    if (gameData.elfStormActive && message.content.includes('🧝')) {
+        const elfCount = (message.content.match(/🧝/g) || []).length;
+        gameData.elfStormProgress += elfCount;
+        await saveData();
+    }
+    
     if (!message.content.startsWith(PREFIX)) return;
     
     const args = message.content.slice(PREFIX.length).trim().split(/ +/);
@@ -316,26 +588,31 @@ client.on('messageCreate', async (message) => {
         if (command === 'help') {
             const embed = new EmbedBuilder()
                 .setColor('#3498db')
-                .setTitle('❄️ Winter Bot Commands')
+                .setTitle('🎄 Christmas Bot Commands')
                 .setDescription('Here are all available commands:')
                 .addFields(
                     { name: '🎄 Tree Commands', value: '`!tree` - View the community tree\n`!treemodifier <number>` - Set XP multiplier (admin)', inline: false },
-                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes', inline: false },
-                    { name: '🛒 Shop', value: '`!shop` - View the shop\n`!buy <item_id>` - Purchase an item', inline: false },
-                    { name: '⛄ Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel with bet\n`!buildsnowman` - Build a snowman\n`!trivia` - Answer trivia questions', inline: false },
-                    { name: '📊 Stats', value: '`!leaderboard` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View your achievements', inline: false },
-                    { name: '🎮 Events', value: '`!catch` - Catch avalanche snowflakes (during events)', inline: false }
+                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes', inline: false },
+                    { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
+                    { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix', inline: false },
+                    { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
+                    { name: '🎅 Secret Gifters', value: '`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift\n`!guessgifter @user` - Guess who sent gift', inline: false },
+                    { name: '⛄ Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false },
+                    { name: '📊 Stats', value: '`!leaderboard` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View achievements', inline: false },
+                    { name: '🎮 Events', value: '`!catch` - Catch avalanche snowflakes\nAutomatic: Weather Alerts, Elf Storms, Polls, North Pole News', inline: false }
                 )
-                .setFooter({ text: 'Have fun in the winter wonderland!' });
+                .setFooter({ text: 'Merry Christmas! Enjoy the festive season!' });
             
             await message.reply({ embeds: [embed] });
         }
         
         else if (command === 'tree') {
+            const attachment = getTreeAttachment();
             const embed = new EmbedBuilder()
                 .setColor('#00ff00')
-                .setTitle('🎄 Community Winter Tree')
+                .setTitle('🎄 Community Christmas Tree')
                 .setDescription(generateTreeVisual(gameData.tree.level, gameData.tree.xp, gameData.tree.xpNeeded))
+                .setImage('attachment://christmas_tree.png')
                 .addFields(
                     { name: 'Top Contributors', value: Object.entries(gameData.users)
                         .sort((a, b) => b[1].treeContributions - a[1].treeContributions)
@@ -345,7 +622,7 @@ client.on('messageCreate', async (message) => {
                 )
                 .setTimestamp();
             
-            await message.reply({ embeds: [embed] });
+            await message.reply({ embeds: [embed], files: [attachment] });
         }
         
         else if (command === 'treemodifier') {
@@ -422,19 +699,35 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'shop') {
+            const categories = {
+                roles: gameData.shopItems.filter(i => i.type === 'role'),
+                upgrades: gameData.shopItems.filter(i => i.type === 'upgrade'),
+                decorations: gameData.shopItems.filter(i => i.type === 'decoration')
+            };
+            
             const embed = new EmbedBuilder()
                 .setColor('#f39c12')
-                .setTitle('🛒 Winter Shop')
-                .setDescription('Purchase items with your snowflakes!')
-                .setFooter({ text: 'Use !buy <item_id> to purchase' });
+                .setTitle('🛒 Christmas Shop')
+                .setDescription(`Your Balance: ${user.snowflakes} ❄️ | ${user.cookies} 🍪\n\nClick buttons below to browse categories!`)
+                .setTimestamp();
             
-            gameData.shopItems.forEach(item => {
-                let desc = `💰 Price: ${item.price} ❄️`;
-                if (item.description) desc += `\n${item.description}`;
-                embed.addFields({ name: `${item.name} (ID: ${item.id})`, value: desc, inline: true });
-            });
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('shop_roles')
+                        .setLabel('🎭 Roles')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('shop_upgrades')
+                        .setLabel('⚡ Upgrades')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('shop_decorations')
+                        .setLabel('🎨 Decorations')
+                        .setStyle(ButtonStyle.Secondary)
+                );
             
-            await message.reply({ embeds: [embed] });
+            await message.reply({ embeds: [embed], components: [row] });
         }
         
         else if (command === 'buy') {
@@ -454,6 +747,7 @@ client.on('messageCreate', async (message) => {
                 user.upgrades.push(item.id);
             } else if (item.type === 'decoration') {
                 user.decorations.push(item.id);
+                gameData.tree.decorations.push(item.id);
             } else if (item.type === 'role') {
                 if (!item.roleId) {
                     user.snowflakes += item.price;
@@ -688,26 +982,39 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'buildsnowman') {
-            const parts = ['bottom', 'middle', 'top', 'carrot', 'buttons', 'hat'];
-            const randomPart = parts[Math.floor(Math.random() * parts.length)];
-            
-            if (!user.snowmanParts.includes(randomPart)) {
-                user.snowmanParts.push(randomPart);
-                await saveData();
-                
-                let message = `⛄ You found a snowman ${randomPart}! (${user.snowmanParts.length}/${parts.length})`;
-                
-                if (user.snowmanParts.length === parts.length) {
-                    user.snowflakes += 500;
-                    message += '\n🎉 **SNOWMAN COMPLETE!** You earned 500 ❄️!';
-                    user.snowmanParts = [];
-                    await saveData();
-                }
-                
-                await message.reply(message);
-            } else {
-                await message.reply(`❌ You already have the ${randomPart}! Try again.`);
+            if (gameData.snowmanBuilder && gameData.snowmanBuilder.active) {
+                return message.reply(`❌ A snowman is already being built by <@${gameData.snowmanBuilder.starter}>! Use the buttons to help!`);
             }
+            
+            gameData.snowmanBuilder = {
+                active: true,
+                starter: message.author.id,
+                parts: {},
+                needed: ['bottom', 'middle', 'top', 'carrot', 'buttons', 'hat']
+            };
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFFFFF')
+                .setTitle('⛄ Community Snowman Building!')
+                .setDescription(`${message.author.username} started building a snowman!\nEveryone click buttons to add parts!\n\n**Parts Needed:**\n${gameData.snowmanBuilder.needed.map(p => `❌ ${p}`).join('\n')}`)
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder().setCustomId('snowman_bottom').setLabel('Add Bottom').setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder().setCustomId('snowman_middle').setLabel('Add Middle').setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder().setCustomId('snowman_top').setLabel('Add Top').setStyle(ButtonStyle.Primary)
+                );
+            
+            const row2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder().setCustomId('snowman_carrot').setLabel('Add Carrot').setStyle(ButtonStyle.Success),
+                    new ButtonBuilder().setCustomId('snowman_buttons').setLabel('Add Buttons').setStyle(ButtonStyle.Success),
+                    new ButtonBuilder().setCustomId('snowman_hat').setLabel('Add Hat').setStyle(ButtonStyle.Success)
+                );
+            
+            await message.reply({ embeds: [embed], components: [row, row2] });
         }
         
         else if (command === 'catch') {
@@ -722,9 +1029,543 @@ client.on('messageCreate', async (message) => {
             await message.reply(`🌨️ You caught **${reward} ❄️** from the avalanche!`);
         }
         
+        else if (command === 'gamblegift') {
+            const cost = 100;
+            if (user.snowflakes < cost) {
+                return message.reply(`❌ You need ${cost} ❄️ to gamble for a gift!`);
+            }
+            
+            user.snowflakes -= cost;
+            
+            const outcomes = [
+                { type: 'powerup_speed', name: '⚡ Speed Powerup', effect: '+20% speed for 1 hour' },
+                { type: 'powerup_luck', name: '🍀 Luck Powerup', effect: '+50% rewards for 30 min' },
+                { type: 'powerup_double', name: '💎 Double Powerup', effect: '2x snowflakes for 1 hour' },
+                { type: 'cookies_50', name: '🍪 50 Cookies', effect: '+50 cookies' },
+                { type: 'snowflakes_200', name: '❄️ 200 Snowflakes', effect: '+200 snowflakes' },
+                { type: 'common_gift', name: '🎁 Common Gift', effect: 'A wrapped gift' },
+                { type: 'rare_gift', name: '🎁 Rare Gift', effect: 'A special gift!' },
+                { type: 'nothing', name: '💨 Nothing', effect: 'Better luck next time!' }
+            ];
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('🎲 Gift Gambling!')
+                .setDescription('Opening your mystery gift...')
+                .setTimestamp();
+            
+            const msg = await message.reply({ embeds: [embed] });
+            
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            const outcome = outcomes[Math.floor(Math.random() * outcomes.length)];
+            
+            if (outcome.type.includes('cookies')) {
+                user.cookies += 50;
+            } else if (outcome.type.includes('snowflakes')) {
+                user.snowflakes += 200;
+            } else if (outcome.type.includes('gift')) {
+                user.gifts.push({ type: outcome.type, timestamp: Date.now() });
+            } else if (outcome.type.includes('powerup')) {
+                user.gifts.push({ type: outcome.type, timestamp: Date.now(), duration: outcome.type.includes('luck') ? 1800000 : 3600000 });
+            }
+            
+            await saveData();
+            
+            const resultEmbed = new EmbedBuilder()
+                .setColor(outcome.type === 'nothing' ? '#ff0000' : '#00ff00')
+                .setTitle('🎁 You received:')
+                .setDescription(`**${outcome.name}**\n${outcome.effect}`)
+                .setTimestamp();
+            
+            await msg.edit({ embeds: [resultEmbed] });
+        }
+        
+        else if (command === 'secretgifter') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ Only administrators can set secret gifters!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Please mention a user to make the secret gifter!');
+            }
+            
+            gameData.secretGifter = {
+                gifter: target.id,
+                active: true,
+                timestamp: Date.now()
+            };
+            await saveData();
+            
+            await message.reply(`✅ <@${target.id}> has been selected as the Secret Gifter! They can now use !sendgift`);
+            
+            try {
+                await target.send(`🎅 You've been selected as the Secret Gifter! Use \`!sendgift @user <message>\` in the server to send anonymous gifts!`);
+            } catch (error) {
+                console.error('Could not DM secret gifter');
+            }
+        }
+        
+        else if (command === 'sendgift') {
+            if (!gameData.secretGifter || gameData.secretGifter.gifter !== message.author.id) {
+                return message.reply('❌ You are not the current Secret Gifter!');
+            }
+            
+            const target = message.mentions.users.first();
+            const giftMessage = args.slice(1).join(' ');
+            
+            if (!target || !giftMessage) {
+                return message.reply('❌ Usage: !sendgift @user <message>');
+            }
+            
+            const targetUser = getUser(target.id);
+            const giftValue = Math.floor(Math.random() * 200) + 100;
+            targetUser.snowflakes += giftValue;
+            targetUser.cookies += 50;
+            
+            targetUser.pendingGift = {
+                from: message.author.id,
+                message: giftMessage,
+                value: giftValue,
+                timestamp: Date.now()
+            };
+            
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FF1493')
+                .setTitle('🎁 Secret Gift Received!')
+                .setDescription(`${target.username}, someone sent you a secret gift!\n\n**Message:** "${giftMessage}"\n**Rewards:** ${giftValue} ❄️ and 50 🍪\n\nGuess who sent it using \`!guessgifter @user\` for bonus rewards!`)
+                .setTimestamp();
+            
+            await message.channel.send({ embeds: [embed] });
+            await message.delete().catch(() => {});
+        }
+        
+        else if (command === 'guessgifter') {
+            if (!user.pendingGift) {
+                return message.reply('❌ You don\'t have a pending secret gift to guess!');
+            }
+            
+            const guess = message.mentions.users.first();
+            if (!guess) {
+                return message.reply('❌ Please mention who you think sent the gift!');
+            }
+            
+            const correct = guess.id === user.pendingGift.from;
+            
+            if (correct) {
+                user.snowflakes += 300;
+                user.cookies += 100;
+                const gifter = getUser(user.pendingGift.from);
+                gifter.snowflakes += 200;
+                gifter.cookies += 75;
+                
+                await message.reply(`✅ **CORRECT!** ${guess.username} was the Secret Gifter!\nYou earned 300 ❄️ and 100 🍪!\nThey earned 200 ❄️ and 75 🍪 for being generous!`);
+            } else {
+                user.snowflakes += 50;
+                await message.reply(`❌ Wrong guess! The Secret Gifter was <@${user.pendingGift.from}>!\nYou still get 50 ❄️ as a consolation prize.`);
+            }
+            
+            delete user.pendingGift;
+            await saveData();
+        }
+        
+        else if (command === 'reindeer') {
+            if (gameData.reindeerRace && gameData.reindeerRace.active) {
+                return message.reply('❌ A reindeer race is already in progress!');
+            }
+            
+            gameData.reindeerRace = {
+                active: true,
+                participants: [message.author.id],
+                positions: { [message.author.id]: 0 },
+                startTime: Date.now(),
+                distance: 100
+            };
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#8B4513')
+                .setTitle('🦌 Reindeer Rodeo Starting!')
+                .setDescription(`${message.author.username} started a reindeer race!\nClick the button to join! Race starts in 15 seconds!\n\nFirst to reach 100m wins prizes!`)
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('reindeer_join')
+                        .setLabel('🦌 Join Race')
+                        .setStyle(ButtonStyle.Success)
+                );
+            
+            await message.reply({ embeds: [embed], components: [row] });
+            
+            setTimeout(async () => {
+                if (gameData.reindeerRace && gameData.reindeerRace.active) {
+                    const raceEmbed = new EmbedBuilder()
+                        .setColor('#FF0000')
+                        .setTitle('🏁 Race Started!')
+                        .setDescription('Spam the 🦌 emoji to move your reindeer!')
+                        .setTimestamp();
+                    
+                    const row2 = new ActionRowBuilder()
+                        .addComponents(
+                            new ButtonBuilder()
+                                .setCustomId('reindeer_move')
+                                .setLabel('🦌 GO!')
+                                .setStyle(ButtonStyle.Danger)
+                        );
+                    
+                    await message.channel.send({ embeds: [raceEmbed], components: [row2] });
+                }
+            }, 15000);
+        }
+        
+        else if (command === 'craft') {
+            const recipeId = args[0];
+            const recipe = gameData.craftingRecipes.find(r => r.id === recipeId);
+            
+            if (!recipeId) {
+                const embed = new EmbedBuilder()
+                    .setColor('#FFA500')
+                    .setTitle('🔨 Crafting Recipes')
+                    .setDescription('Use `!craft <recipe_id>` to craft gifts!\n\n**Available Recipes:**');
+                
+                gameData.craftingRecipes.forEach(recipe => {
+                    const materials = Object.entries(recipe.materials).map(([mat, amt]) => `${mat}: ${amt}`).join(', ');
+                    embed.addFields({ 
+                        name: `${recipe.name} (${recipe.rarity})`, 
+                        value: `ID: ${recipe.id}\nMaterials: ${materials}`,
+                        inline: false 
+                    });
+                });
+                
+                return message.reply({ embeds: [embed] });
+            }
+            
+            if (!recipe) {
+                return message.reply('❌ Recipe not found! Use `!craft` to see all recipes.');
+            }
+            
+            for (const [material, amount] of Object.entries(recipe.materials)) {
+                if (!user.materials[material] || user.materials[material] < amount) {
+                    return message.reply(`❌ You don't have enough ${material}! You need ${amount} but have ${user.materials[material] || 0}.`);
+                }
+            }
+            
+            for (const [material, amount] of Object.entries(recipe.materials)) {
+                user.materials[material] -= amount;
+            }
+            
+            user.craftedGifts.push({ type: recipe.id, rarity: recipe.rarity, timestamp: Date.now() });
+            user.gifts.push({ type: recipe.id, rarity: recipe.rarity, timestamp: Date.now() });
+            
+            await saveData();
+            
+            await message.reply(`✅ Successfully crafted **${recipe.name}** (${recipe.rarity})!`);
+        }
+        
+        else if (command === 'materials') {
+            const embed = new EmbedBuilder()
+                .setColor('#8B4513')
+                .setTitle('🎒 Your Crafting Materials')
+                .setDescription(Object.keys(user.materials).length > 0 
+                    ? Object.entries(user.materials).map(([mat, amt]) => `${mat}: ${amt}`).join('\n')
+                    : 'You have no materials yet! Participate in events to collect them!')
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'gifts') {
+            const embed = new EmbedBuilder()
+                .setColor('#FF1493')
+                .setTitle('🎁 Your Gifts')
+                .setDescription(user.gifts.length > 0 
+                    ? user.gifts.map((g, i) => `${i + 1}. ${g.type} ${g.rarity ? `(${g.rarity})` : ''}`).join('\n')
+                    : 'You have no gifts yet! Gamble, craft, or participate in events!')
+                .setFooter({ text: 'Use !opengift <number> to open a gift' })
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'opengift') {
+            const giftIndex = parseInt(args[0]) - 1;
+            
+            if (isNaN(giftIndex) || giftIndex < 0 || giftIndex >= user.gifts.length) {
+                return message.reply('❌ Invalid gift number! Use `!gifts` to see your gifts.');
+            }
+            
+            const gift = user.gifts[giftIndex];
+            user.gifts.splice(giftIndex, 1);
+            
+            const rewards = {
+                snowflakes: Math.floor(Math.random() * 300) + 100,
+                cookies: Math.floor(Math.random() * 100) + 50
+            };
+            
+            if (gift.rarity === 'rare') {
+                rewards.snowflakes *= 2;
+                rewards.cookies *= 2;
+            } else if (gift.rarity === 'epic') {
+                rewards.snowflakes *= 3;
+                rewards.cookies *= 3;
+            } else if (gift.rarity === 'legendary') {
+                rewards.snowflakes *= 5;
+                rewards.cookies *= 5;
+            }
+            
+            user.snowflakes += rewards.snowflakes;
+            user.cookies += rewards.cookies;
+            
+            if (Math.random() < 0.3) {
+                const materials = ['wrapping_paper', 'ribbon', 'bow', 'glitter', 'star_dust'];
+                const randomMaterial = materials[Math.floor(Math.random() * materials.length)];
+                const amount = Math.floor(Math.random() * 3) + 1;
+                user.materials[randomMaterial] = (user.materials[randomMaterial] || 0) + amount;
+                await saveData();
+                
+                await message.reply(`🎁 Opened ${gift.type}!\nYou received: ${rewards.snowflakes} ❄️, ${rewards.cookies} 🍪, and ${amount} ${randomMaterial}!`);
+            } else {
+                await saveData();
+                await message.reply(`🎁 Opened ${gift.type}!\nYou received: ${rewards.snowflakes} ❄️ and ${rewards.cookies} 🍪!`);
+            }
+        }
+        
+        else if (command === 'setgiftprefix') {
+            const prefix = args.join(' ');
+            
+            if (!prefix || prefix.length > 10) {
+                return message.reply('❌ Please provide a prefix (max 10 characters)! Use `!setgiftprefix none` to remove.');
+            }
+            
+            if (prefix.toLowerCase() === 'none') {
+                user.giftPrefix = null;
+                await updateNickname(message.guild, message.author.id, null);
+                await saveData();
+                return message.reply('✅ Gift prefix removed!');
+            }
+            
+            user.giftPrefix = prefix;
+            const success = await updateNickname(message.guild, message.author.id, prefix);
+            await saveData();
+            
+            if (success) {
+                await message.reply(`✅ Gift prefix set to [${prefix}]! Your nickname has been updated.`);
+            } else {
+                await message.reply(`⚠️ Gift prefix set to [${prefix}], but couldn't update nickname (permission issue or name too long).`);
+            }
+        }
+        
     } catch (error) {
         console.error('Error handling command:', error);
         await message.reply('❌ An error occurred while processing your command.').catch(() => {});
+    }
+});
+
+client.on('interactionCreate', async (interaction) => {
+    if (!interaction.isButton()) return;
+    
+    try {
+        const user = getUser(interaction.user.id);
+        
+        if (interaction.customId.startsWith('shop_')) {
+            const category = interaction.customId.replace('shop_', '');
+            const items = gameData.shopItems.filter(i => i.type === category.slice(0, -1));
+            
+            const embed = new EmbedBuilder()
+                .setColor('#f39c12')
+                .setTitle(`🛒 ${category.charAt(0).toUpperCase() + category.slice(1)}`)
+                .setDescription(`Your Balance: ${user.snowflakes} ❄️ | ${user.cookies} 🍪\n\nClick buttons to purchase!`)
+                .setTimestamp();
+            
+            items.forEach(item => {
+                let desc = `💰 Price: ${item.price} ❄️`;
+                if (item.description) desc += `\n${item.description}`;
+                embed.addFields({ name: item.name, value: desc, inline: true });
+            });
+            
+            const rows = [];
+            for (let i = 0; i < items.length; i += 5) {
+                const row = new ActionRowBuilder();
+                items.slice(i, i + 5).forEach(item => {
+                    row.addComponents(
+                        new ButtonBuilder()
+                            .setCustomId(`buy_${item.id}`)
+                            .setLabel(`Buy ${item.name.substring(0, 20)}`)
+                            .setStyle(ButtonStyle.Success)
+                    );
+                });
+                rows.push(row);
+            }
+            
+            await interaction.update({ embeds: [embed], components: rows });
+        }
+        
+        else if (interaction.customId.startsWith('buy_')) {
+            const itemId = interaction.customId.replace('buy_', '');
+            const item = gameData.shopItems.find(i => i.id === itemId);
+            
+            if (!item) {
+                return await interaction.reply({ content: '❌ Item not found!', ephemeral: true });
+            }
+            
+            if (user.snowflakes < item.price) {
+                return await interaction.reply({ content: `❌ Not enough snowflakes! You need ${item.price} ❄️`, ephemeral: true });
+            }
+            
+            user.snowflakes -= item.price;
+            
+            if (item.type === 'upgrade') {
+                if (user.upgrades.includes(item.id)) {
+                    user.snowflakes += item.price;
+                    return await interaction.reply({ content: '❌ You already own this upgrade!', ephemeral: true });
+                }
+                user.upgrades.push(item.id);
+            } else if (item.type === 'decoration') {
+                user.decorations.push(item.id);
+                gameData.tree.decorations.push(item.id);
+            } else if (item.type === 'role') {
+                try {
+                    const member = await interaction.guild.members.fetch(interaction.user.id);
+                    const role = await interaction.guild.roles.fetch(item.roleId);
+                    
+                    if (!role) {
+                        user.snowflakes += item.price;
+                        await saveData();
+                        return await interaction.reply({ content: '❌ Role not found in server!', ephemeral: true });
+                    }
+                    
+                    if (member.roles.cache.has(item.roleId)) {
+                        user.snowflakes += item.price;
+                        await saveData();
+                        return await interaction.reply({ content: '❌ You already have this role!', ephemeral: true });
+                    }
+                    
+                    await member.roles.add(role);
+                    await saveData();
+                    return await interaction.reply({ content: `✅ Successfully purchased **${item.name}**! Role granted!`, ephemeral: true });
+                } catch (error) {
+                    user.snowflakes += item.price;
+                    await saveData();
+                    return await interaction.reply({ content: '❌ Failed to grant role!', ephemeral: true });
+                }
+            }
+            
+            await saveData();
+            await interaction.reply({ content: `✅ Successfully purchased **${item.name}**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId.startsWith('snowman_')) {
+            if (!gameData.snowmanBuilder || !gameData.snowmanBuilder.active) {
+                return await interaction.reply({ content: '❌ No snowman building session active!', ephemeral: true });
+            }
+            
+            const part = interaction.customId.replace('snowman_', '');
+            
+            if (gameData.snowmanBuilder.parts[part]) {
+                return await interaction.reply({ content: `❌ The ${part} has already been added by <@${gameData.snowmanBuilder.parts[part]}>!`, ephemeral: true });
+            }
+            
+            gameData.snowmanBuilder.parts[part] = interaction.user.id;
+            await saveData();
+            
+            const remaining = gameData.snowmanBuilder.needed.filter(p => !gameData.snowmanBuilder.parts[p]);
+            
+            if (remaining.length === 0) {
+                const participants = new Set(Object.values(gameData.snowmanBuilder.parts));
+                participants.forEach(userId => {
+                    const u = getUser(userId);
+                    u.snowflakes += 500;
+                    u.cookies += 100;
+                });
+                
+                gameData.snowmanBuilder.active = false;
+                await saveData();
+                
+                const completionEmbed = new EmbedBuilder()
+                    .setColor('#00FF00')
+                    .setTitle('⛄ SNOWMAN COMPLETE!')
+                    .setDescription(`Amazing teamwork! All participants earned 500 ❄️ and 100 🍪!\n\n**Participants:**\n${Array.from(participants).map(id => `<@${id}>`).join('\n')}`)
+                    .setTimestamp();
+                
+                await interaction.update({ embeds: [completionEmbed], components: [] });
+            } else {
+                const embed = new EmbedBuilder()
+                    .setColor('#FFFFFF')
+                    .setTitle('⛄ Community Snowman Building!')
+                    .setDescription(`**Parts Added:**\n${Object.entries(gameData.snowmanBuilder.parts).map(([p, u]) => `✅ ${p} - <@${u}>`).join('\n')}\n\n**Still Needed:**\n${remaining.map(p => `❌ ${p}`).join('\n')}`)
+                    .setTimestamp();
+                
+                await interaction.update({ embeds: [embed] });
+            }
+        }
+        
+        else if (interaction.customId === 'reindeer_join') {
+            if (!gameData.reindeerRace || !gameData.reindeerRace.active) {
+                return await interaction.reply({ content: '❌ No reindeer race is active!', ephemeral: true });
+            }
+            
+            if (gameData.reindeerRace.participants.includes(interaction.user.id)) {
+                return await interaction.reply({ content: '❌ You already joined the race!', ephemeral: true });
+            }
+            
+            gameData.reindeerRace.participants.push(interaction.user.id);
+            gameData.reindeerRace.positions[interaction.user.id] = 0;
+            await saveData();
+            
+            await interaction.reply({ content: `🦌 ${interaction.user.username} joined the race!`, ephemeral: false });
+        }
+        
+        else if (interaction.customId === 'reindeer_move') {
+            if (!gameData.reindeerRace || !gameData.reindeerRace.active) {
+                return await interaction.reply({ content: '❌ No reindeer race is active!', ephemeral: true });
+            }
+            
+            if (!gameData.reindeerRace.participants.includes(interaction.user.id)) {
+                return await interaction.reply({ content: '❌ You are not in this race!', ephemeral: true });
+            }
+            
+            const move = Math.floor(Math.random() * 15) + 5;
+            gameData.reindeerRace.positions[interaction.user.id] += move;
+            
+            if (gameData.reindeerRace.positions[interaction.user.id] >= 100) {
+                user.snowflakes += 1000;
+                user.cookies += 500;
+                user.reindeerWins++;
+                
+                const secondPlace = Object.entries(gameData.reindeerRace.positions)
+                    .filter(([id, pos]) => id !== interaction.user.id)
+                    .sort((a, b) => b[1] - a[1])[0];
+                
+                if (secondPlace) {
+                    const secondUser = getUser(secondPlace[0]);
+                    secondUser.snowflakes += 500;
+                    secondUser.cookies += 250;
+                }
+                
+                gameData.reindeerRace.active = false;
+                await saveData();
+                
+                const winEmbed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('🏆 RACE WINNER!')
+                    .setDescription(`🦌 ${interaction.user.username} won the Reindeer Race!\n\n**Rewards:**\n1st Place: 1000 ❄️ + 500 🍪${secondPlace ? `\n2nd Place: <@${secondPlace[0]}> - 500 ❄️ + 250 🍪` : ''}`)
+                    .setTimestamp();
+                
+                await interaction.update({ embeds: [winEmbed], components: [] });
+            } else {
+                await interaction.reply({ content: `🦌 You moved ${move}m! Total: ${gameData.reindeerRace.positions[interaction.user.id]}m/100m`, ephemeral: true });
+                await saveData();
+            }
+        }
+        
+    } catch (error) {
+        console.error('Error handling interaction:', error);
+        await interaction.reply({ content: '❌ An error occurred!', ephemeral: true }).catch(() => {});
     }
 });
 
