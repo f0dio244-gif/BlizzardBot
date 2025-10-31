@@ -40,9 +40,9 @@ let gameData = {
     secretGifter: null,
     reindeerRace: null,
     shopItems: [
-        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, currency: 'snowflakes', roleId: 1432776246919430254 },
-        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, currency: 'snowflakes', roleId: 1432776173712179324 },
-        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, currency: 'snowflakes', roleId: 1432776246919430254 },
+        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, currency: 'snowflakes', roleId: '1432776246919430254' },
+        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, currency: 'snowflakes', roleId: '1432776173712179324' },
+        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, currency: 'snowflakes', roleId: '1432776246919430254' },
         { id: 'role4', name: '🍪 Cookie Crusher', type: 'role', price: 2000, currency: 'snowflakes', roleId: '1433840908541100164' },
         { id: 'role5', name: '🦌 Raindeers', type: 'role', price: 2500, currency: 'snowflakes', roleId: '1433841457113993367' },
         { id: 'role6', name: '🔥 Firecrackers', type: 'role', price: 3000, currency: 'snowflakes', roleId: '1433841755043922080' },
