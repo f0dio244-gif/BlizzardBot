@@ -526,7 +526,7 @@ client.once('clientReady', async () => {
             .setTitle('🎄 Christmas Tree Bot Online! 🎄')
             .setDescription(generateTreeVisual(gameData.tree.level, gameData.tree.xp, gameData.tree.xpNeeded))
             .setImage('attachment://christmas_tree.png')
-            .setFooter({ text: 'Use !help to see all commands' })
+            .setFooter({ text: 'Use !cmds to see all commands' })
             .setTimestamp();
         
         await channel.send({ embeds: [embed], files: [attachment] });
@@ -622,7 +622,7 @@ client.on('messageCreate', async (message) => {
     }
     
     try {
-        if (command === 'help') {
+        if (command === 'cmds') {
             const embed = new EmbedBuilder()
                 .setColor('#3498db')
                 .setTitle('🎄 Christmas Bot Commands')
