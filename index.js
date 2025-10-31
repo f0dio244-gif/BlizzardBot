@@ -27,9 +27,9 @@ let gameData = {
     snowballFights: {},
     avalancheActive: false,
     shopItems: [
-        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, roleId: null },
-        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, roleId: null },
-        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, roleId: null },
+        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, roleId: 1432776246919430254 },
+        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, roleId: 1432776173712179324 },
+        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, roleId: 1432776246919430254 },
         { id: 'snowball_speed', name: 'Speed Snowball', type: 'upgrade', price: 300, description: '+10% accuracy' },
         { id: 'snowball_heavy', name: 'Heavy Snowball', type: 'upgrade', price: 400, description: '+20% damage' },
         { id: 'tree_ornament_red', name: '🔴 Red Ornament', type: 'decoration', price: 150 },
@@ -42,6 +42,7 @@ let gameData = {
         { question: 'What do you call a severe snowstorm?', answer: 'blizzard', reward: 75 },
         { question: 'In what month does winter start in the Northern Hemisphere?', answer: 'december', reward: 50 },
         { question: 'What is frozen rain called?', answer: 'hail', reward: 50 },
+        { question: 'Who is the best snowballer?', answer: 'Tymmeczek', reward: 1000 },
     ]
 };
 
