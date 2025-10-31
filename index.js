@@ -1487,18 +1487,34 @@ client.on('messageCreate', async (message) => {
                 const embed = new EmbedBuilder()
                     .setColor('#FFA500')
                     .setTitle('🔨 Crafting Recipes')
-                    .setDescription('Use `!craft <recipe_id>` to craft gifts!\n\n**Available Recipes:**');
+                    .setDescription('Click a button below to craft a gift!\n\n**Your Materials:**\n' + 
+                        (Object.keys(user.materials).length > 0 
+                            ? Object.entries(user.materials).map(([mat, amt]) => `${mat}: ${amt}`).join(', ')
+                            : 'None - use !mine to get materials!') + 
+                        '\n\n**Available Recipes:**');
                 
                 gameData.craftingRecipes.forEach(recipe => {
                     const materials = Object.entries(recipe.materials).map(([mat, amt]) => `${mat}: ${amt}`).join(', ');
                     embed.addFields({ 
                         name: `${recipe.name} (${recipe.rarity})`, 
-                        value: `ID: ${recipe.id}\nMaterials: ${materials}`,
+                        value: `Materials: ${materials}`,
                         inline: false 
                     });
                 });
                 
-                return message.reply({ embeds: [embed] });
+                const buttons = gameData.craftingRecipes.map(recipe => 
+                    new ButtonBuilder()
+                        .setCustomId(`craft_${recipe.id}`)
+                        .setLabel(`Craft ${recipe.name}`)
+                        .setStyle(recipe.rarity === 'legendary' ? ButtonStyle.Danger : 
+                                 recipe.rarity === 'epic' ? ButtonStyle.Primary : 
+                                 recipe.rarity === 'rare' ? ButtonStyle.Success : ButtonStyle.Secondary)
+                );
+                
+                const row1 = new ActionRowBuilder().addComponents(...buttons.slice(0, 2));
+                const row2 = new ActionRowBuilder().addComponents(...buttons.slice(2, 4));
+                
+                return message.reply({ embeds: [embed], components: [row1, row2] });
             }
             
             if (!recipe) {
@@ -1902,6 +1918,35 @@ client.on('interactionCreate', async (interaction) => {
             
             await saveData();
             await interaction.reply({ content: `✅ Successfully purchased **${item.name}**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId.startsWith('craft_')) {
+            const recipeId = interaction.customId.replace('craft_', '');
+            const recipe = gameData.craftingRecipes.find(r => r.id === recipeId);
+            
+            if (!recipe) {
+                return await interaction.reply({ content: '❌ Recipe not found!', ephemeral: true });
+            }
+            
+            for (const [material, amount] of Object.entries(recipe.materials)) {
+                if (!user.materials[material] || user.materials[material] < amount) {
+                    return await interaction.reply({ 
+                        content: `❌ You don't have enough ${material}! You need ${amount} but have ${user.materials[material] || 0}.`, 
+                        ephemeral: true 
+                    });
+                }
+            }
+            
+            for (const [material, amount] of Object.entries(recipe.materials)) {
+                user.materials[material] -= amount;
+            }
+            
+            user.craftedGifts.push({ type: recipe.id, rarity: recipe.rarity, timestamp: Date.now() });
+            user.gifts.push({ type: recipe.id, rarity: recipe.rarity, timestamp: Date.now() });
+            
+            await saveData();
+            
+            await interaction.reply({ content: `✅ Successfully crafted **${recipe.name}** (${recipe.rarity})!`, ephemeral: true });
         }
         
         else if (interaction.customId.startsWith('snowman_')) {
