@@ -1,72 +1,140 @@
-# Winter Discord Bot
+# Christmas Discord Bot
 
 ## Overview
-A feature-rich Discord bot with a winter theme that includes a community level-up tree system, snowball fights, snowflake currency economy, shop system, and many interactive mini-games. All progress is automatically saved to persistent JSON storage.
+A comprehensive Christmas event Discord bot featuring 16 major interactive systems including button-based shop interface, dual currency economy (snowflakes + cookies), gift gambling, Secret Gifters, multiplayer snowman building, Reindeer Rodeo racing, crafting system, weather alerts, Elf Emoji Storm, North Pole News, and automated Christmas polls. The bot uses interactive buttons instead of text commands and displays a custom Christmas tree image. All progress is automatically saved to persistent JSON storage.
 
 ## Current State
-- Bot is fully implemented with all core features and 12+ additional features
-- Persistent data storage using JSON files in `/data` directory
+- Bot fully transformed for Christmas event with 16 major interactive systems
+- Persistent data storage using JSON files in `/data` directory with proper merge logic
+- Custom Christmas tree image integration (`attached_assets/image_1761924468534.png`)
+- Interactive button-based UI throughout (shop, snowman, reindeer, gambling)
+- Dual currency system (snowflakes + cookies)
+- 5 new Christmas event roles with specific role IDs
 - Ready to run with Discord token
 
 ## Recent Changes
+- **October 31, 2025**: MAJOR Christmas Event Update
+  - Replaced ASCII tree with custom Christmas tree image
+  - Converted shop from text commands to interactive button-based interface with categories
+  - Added shop pagination system (6 items per page, Previous/Next buttons, Back to Categories button)
+  - Added 5 new Christmas event roles (Cookie Crusher, Raindeers, Firecrackers, Gift Master, Master Snowballer) with specific IDs
+  - Implemented dual currency system (snowflakes + cookies)
+  - Added gift gambling with 2-second animations and multiple reward types
+  - Created Secret Gifters system with admin selection and guessing mechanics
+  - Enhanced tree decorations to display in embed with global tree tracking
+  - Added tree XP notifications (10+ XP) to channel 1414699786745024612
+  - Implemented gift prefix system for adding emoji to nicknames
+  - Redesigned snowman building as button-based multiplayer collaborative system
+  - Created automated Christmas poll system posting to channel 1414699786745024612
+  - Built Reindeer Rodeo minigame with racing mechanics and join/move buttons
+  - Implemented crafting system with materials, 4 gift rarities, and 12 recipes
+  - Created weather alerts system with random events and reward multipliers
+  - Built Elf Emoji Storm collaborative event with Santa gift drops
+  - Implemented North Pole News with hourly broadcasts to channel 1396482612247134348 with role ping 1433844612002218014
+  - Fixed critical data persistence bug by implementing proper merge logic in loadData()
+  - Added user migration to ensure existing users get new fields (cookies, materials, gifts)
+
 - **October 28, 2025**: Initial bot creation with complete feature set
-  - Level-up tree system with auto-posting to channel 1432733647663927347
+  - Level-up tree system with auto-posting
   - Snowball fight mechanics with physics-based combat
-  - Snowflake currency economy with multiple earning methods
-  - Shop system with roles, upgrades, and decorations
-  - Leaderboard and statistics tracking
-  - Daily rewards with login streaks
-  - Mini-games: trivia, snowman building, mining, duels
-  - Avalanche random events
-  - Achievement system
-  - Gift system for transferring snowflakes
+  - Snowflake currency economy
+  - Shop system
+  - Leaderboards and statistics
+  - Daily rewards and mini-games
 
 ## Project Architecture
 
 ### Core Features
-1. **Tree System** - Community tree that levels up as users interact, posts updates to specific channel
-2. **Snowball Fights** - Combat system with accuracy, dodging, upgrades, and statistics
-3. **Economy** - Snowflake currency with earning, spending, and gifting
-4. **Shop** - Purchase roles, upgrades, and decorations
+1. **Christmas Tree System** - Community tree with custom image, levels up as users interact, posts XP notifications (10+) to channel 1414699786745024612
+2. **Interactive Shop** - Button-based interface with categories (roles, upgrades, decorations), pagination (6 items per page), Previous/Next navigation, and Back to Categories button
+3. **Dual Currency Economy** - Snowflakes (primary) + Cookies (secondary) with multiple earning methods
+4. **Snowball Fights** - Combat system with accuracy, dodging, upgrades, and statistics
 5. **Leaderboards** - Rankings by snowflakes and combat stats
 6. **Achievements** - Unlock badges for milestones
 
+### Christmas Event Features
+7. **Gift Gambling** - Bet snowflakes with 2-second animation, win powerup items or bonus currencies
+8. **Secret Gifters** - Admin-selected mystery gifters, users guess for rewards
+9. **Tree Decorations** - Enhanced system showing decorations in tree embed with global tracking
+10. **Gift Prefix System** - Add emoji prefixes to nicknames based on gifts received
+11. **Multiplayer Snowman** - Button-based collaborative building with part contributions
+12. **Christmas Polls** - Automated polls with reactions posted to channel 1414699786745024612
+13. **Reindeer Rodeo** - Racing minigame with join/move buttons and distance tracking
+14. **Crafting System** - 12 recipes with materials and 4 gift rarities (Common, Rare, Epic, Legendary)
+15. **Weather Alerts** - Random weather events with bonus multipliers for snowflakes/cookies
+16. **Elf Emoji Storm** - Collaborative emoji tracking with Santa gift drops
+17. **North Pole News** - Hourly news broadcasts to channel 1396482612247134348 with role 1433844612002218014
+
 ### Additional Features
-7. **Daily Rewards** - Login streaks with increasing bonuses
-8. **Mining** - Periodic resource gathering with cooldowns
-9. **Trivia** - Question/answer game with rewards
-10. **Snowman Building** - Collection game to build complete snowman
-11. **Duels** - 1v1 battles with betting
-12. **Gifting** - Transfer snowflakes between users
-13. **Avalanche Events** - Random server-wide bonus events
-14. **Stats Tracking** - Comprehensive user statistics
-15. **Upgrades** - Purchase combat improvements
-16. **Decorations** - Customize tree appearance
-17. **Cold Streak** - Consecutive login tracking
-18. **Admin Commands** - Tree modifier for XP events
+18. **Daily Rewards** - Login streaks with increasing bonuses
+19. **Mining** - Periodic resource gathering with cooldowns
+20. **Trivia** - Question/answer game with rewards
+21. **Duels** - 1v1 battles with betting
+22. **Gifting** - Transfer snowflakes between users
+23. **Avalanche Events** - Random server-wide bonus events
+24. **Stats Tracking** - Comprehensive user statistics
+25. **Admin Commands** - Tree modifier for XP events
+
+### Christmas Roles (Event-Specific)
+- **Cookie Crusher** (Role ID: 1433844421659824199) - 500 cookies
+- **Raindeers** (Role ID: 1433844516300165161) - 300 cookies
+- **Firecrackers** (Role ID: 1433844544565870675) - 250 cookies
+- **Gift Master** (Role ID: 1433844655186088027) - 200 cookies
+- **Master Snowballer** (Role ID: 1433844611292516402) - 150 cookies
+
+### Channel Configuration
+- **Notifications/Polls Channel**: 1414699786745024612 (tree XP notifications, Christmas polls)
+- **North Pole News Channel**: 1396482612247134348 with role ping 1433844612002218014
 
 ### Data Structure
 - Persistent JSON storage in `/data/gamedata.json`
+- Proper merge logic to preserve new features on load
 - Auto-saves every minute and on important events
-- Tracks users, tree progress, shop items, and game state
+- Tracks users, tree progress, shop items, crafting recipes, and dynamic game state
+- User migration ensures existing users get new fields (cookies, materials, gifts)
+
+### Technical Implementation
+- Button-based interactions using Discord.js collectors
+- Shop pagination system (6 items per page, Previous/Next navigation, page indicators)
+- Custom Christmas tree image display (`attached_assets/image_1761924468534.png`)
+- Dual currency tracking (snowflakes + cookies)
+- Material/crafting system with rarities
+- Collaborative multiplayer events (snowman, elf storm)
+- Random event systems (weather, avalanche)
+- Automated scheduled events (polls, news)
+- Nickname prefix modification for gifts
 
 ## Commands
-- `!help` - View all commands
-- `!tree` - View community tree
-- `!snowflakes [@user]` - Check balance
-- `!daily` - Claim daily reward
-- `!shop` - View shop items
-- `!buy <id>` - Purchase item
-- `!snowball @user` - Throw snowball
-- `!duel @user <bet>` - Start duel
+### Core Commands
+- `!help` - View all commands with categories
+- `!tree` - View community tree with custom Christmas image and decorations
+- `!snowflakes [@user]` - Check snowflake balance
+- `!cookies [@user]` - Check cookie balance
+- `!daily` - Claim daily reward (snowflakes + cookies)
+- `!shop` - Open interactive button-based shop with categories
+- `!snowball @user` - Throw snowball at user
+- `!duel @user <bet>` - Start duel battle
 - `!leaderboard` - View rankings
-- `!stats [@user]` - View statistics
-- `!achievements` - View achievements
-- `!trivia` - Answer trivia
-- `!mine` - Mine snowflakes
-- `!gift @user <amount>` - Gift snowflakes
-- `!buildsnowman` - Build snowman
-- `!catch` - Catch avalanche (during events)
+- `!stats [@user]` - View comprehensive statistics
+- `!achievements` - View unlocked achievements
+
+### Christmas Event Commands
+- `!gamble <amount>` - Gamble snowflakes for powerups (2-second animation)
+- `!setsecretgifter @user` - Admin: Set secret gifter
+- `!revealsecretgifter` - Admin: Reveal secret gifter
+- `!guessgifter @user` - Guess who the secret gifter is
+- `!setgiftprefix <emoji>` - Set emoji prefix for nickname
+- `!buildsnowman` - Start multiplayer snowman building (buttons)
+- `!reindeerrace` - Start Reindeer Rodeo race (buttons)
+- `!craft <recipe>` - View craftable gifts or craft specific recipe
+- `!materials` - View collected crafting materials
+- `!mygifts` - View crafted gifts inventory
+
+### Existing Commands
+- `!trivia` - Answer trivia questions
+- `!mine` - Mine resources with cooldown
+- `!gift @user <amount>` - Gift snowflakes to another user
+- `!catch` - Catch avalanche during events
 - `!treemodifier <x>` - Set XP multiplier (admin)
 
 ## Setup Requirements
@@ -74,3 +142,15 @@ A feature-rich Discord bot with a winter theme that includes a community level-u
 - Discord.js library
 - Discord bot token (set as DISCORD_TOKEN environment variable)
 - Discord integration configured
+- Custom Christmas tree image in `attached_assets/image_1761924468534.png`
+- Proper channel permissions for:
+  - Channel 1414699786745024612 (notifications/polls)
+  - Channel 1396482612247134348 (North Pole News)
+- Role management permissions for 5 Christmas event roles
+
+## User Preferences
+- Button-based interactions preferred over text commands
+- Visual feedback with emojis and images
+- Collaborative multiplayer systems
+- Multiple currency types for varied gameplay
+- Automated events and news broadcasts

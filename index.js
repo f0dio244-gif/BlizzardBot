@@ -1372,26 +1372,66 @@ client.on('interactionCreate', async (interaction) => {
     try {
         const user = getUser(interaction.user.id);
         
-        if (interaction.customId.startsWith('shop_')) {
-            const category = interaction.customId.replace('shop_', '');
+        if (interaction.customId === 'shop_back') {
+            const embed = new EmbedBuilder()
+                .setColor('#f39c12')
+                .setTitle('🛒 Christmas Shop')
+                .setDescription(`Your Balance: ${user.snowflakes} ❄️ | ${user.cookies} 🍪\n\nClick buttons below to browse categories!`)
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('shop_roles')
+                        .setLabel('🎭 Roles')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('shop_upgrades')
+                        .setLabel('⚡ Upgrades')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('shop_decorations')
+                        .setLabel('🎨 Decorations')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+        }
+        
+        else if (interaction.customId.startsWith('shop_')) {
+            const parts = interaction.customId.split('_');
+            const category = parts[1];
+            const page = parts[2] ? parseInt(parts[2]) : 0;
+            
+            const itemsPerPage = 6;
             const items = gameData.shopItems.filter(i => i.type === category.slice(0, -1));
+            const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+            const currentPage = Math.max(0, Math.min(page, totalPages - 1));
+            
+            const startIdx = currentPage * itemsPerPage;
+            const endIdx = startIdx + itemsPerPage;
+            const pageItems = items.slice(startIdx, endIdx);
             
             const embed = new EmbedBuilder()
                 .setColor('#f39c12')
                 .setTitle(`🛒 ${category.charAt(0).toUpperCase() + category.slice(1)}`)
-                .setDescription(`Your Balance: ${user.snowflakes} ❄️ | ${user.cookies} 🍪\n\nClick buttons to purchase!`)
+                .setDescription(`Your Balance: ${user.snowflakes} ❄️ | ${user.cookies} 🍪\n\nPage ${currentPage + 1}/${totalPages}\n\nClick buttons to purchase!`)
                 .setTimestamp();
             
-            items.forEach(item => {
-                let desc = `💰 Price: ${item.price} ❄️`;
-                if (item.description) desc += `\n${item.description}`;
-                embed.addFields({ name: item.name, value: desc, inline: true });
-            });
+            if (pageItems.length === 0) {
+                embed.addFields({ name: 'No items available', value: 'This category is currently empty!', inline: false });
+            } else {
+                pageItems.forEach(item => {
+                    let desc = `💰 Price: ${item.price} ❄️`;
+                    if (item.description) desc += `\n${item.description}`;
+                    embed.addFields({ name: item.name, value: desc, inline: true });
+                });
+            }
             
             const rows = [];
-            for (let i = 0; i < items.length; i += 5) {
+            for (let i = 0; i < pageItems.length; i += 3) {
                 const row = new ActionRowBuilder();
-                items.slice(i, i + 5).forEach(item => {
+                pageItems.slice(i, i + 3).forEach(item => {
                     row.addComponents(
                         new ButtonBuilder()
                             .setCustomId(`buy_${item.id}`)
@@ -1400,6 +1440,36 @@ client.on('interactionCreate', async (interaction) => {
                     );
                 });
                 rows.push(row);
+            }
+            
+            if (totalPages > 1) {
+                const navRow = new ActionRowBuilder();
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_${category}_${Math.max(0, currentPage - 1)}`)
+                        .setLabel('◀ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(currentPage === 0),
+                    new ButtonBuilder()
+                        .setCustomId(`shop_${category}_${Math.min(totalPages - 1, currentPage + 1)}`)
+                        .setLabel('Next ▶')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(currentPage === totalPages - 1),
+                    new ButtonBuilder()
+                        .setCustomId('shop_back')
+                        .setLabel('🏠 Back to Categories')
+                        .setStyle(ButtonStyle.Primary)
+                );
+                rows.push(navRow);
+            } else {
+                const backRow = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('shop_back')
+                            .setLabel('🏠 Back to Categories')
+                            .setStyle(ButtonStyle.Primary)
+                    );
+                rows.push(backRow);
             }
             
             await interaction.update({ embeds: [embed], components: rows });
