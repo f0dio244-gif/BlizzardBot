@@ -13,7 +13,20 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 - Ready to run with Discord token
 
 ## Recent Changes
-- **October 31, 2025**: MAJOR Christmas Event Update
+- **October 31, 2025** (Evening): Bug Fixes & New Features Update
+  - **FIXED**: Shop roles tab navigation - roles category no longer returns to main menu
+  - **FIXED**: Duplicate messages issue - proper interaction handling prevents double replies
+  - **NEW**: Accessory Equipping System - equip purchased roles to show off with nickname changes
+  - **NEW**: Role Ping Notifications - broadcasts to channel when accessories are equipped
+  - **NEW**: Inventory Command (`!inventory`) - view all owned items, currencies, and equipped accessories
+  - **NEW**: Equip/Unequip Commands (`!equip`, `!unequip`) - manage role accessories
+  - **NEW**: Cookie-Based Shop Items - 6 new items purchasable with cookies (2 roles, 2 upgrades, 2 decorations)
+  - **NEW**: Enhanced Leaderboard - filter by category (snowflakes, cookies, hits, tree, reindeer)
+  - **IMPROVED**: Dual currency support in all purchase flows (both commands and buttons)
+  - **IMPROVED**: Owned roles tracking for all purchases
+  - **IMPROVED**: Better error handling with proper refunds for correct currency
+
+- **October 31, 2025** (Morning): MAJOR Christmas Event Update
   - Replaced ASCII tree with custom Christmas tree image
   - Converted shop from text commands to interactive button-based interface with categories
   - Added shop pagination system (6 items per page, Previous/Next buttons, Back to Categories button)
@@ -66,14 +79,16 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 17. **North Pole News** - Hourly news broadcasts to channel 1396482612247134348 with role 1433844612002218014
 
 ### Additional Features
-18. **Daily Rewards** - Login streaks with increasing bonuses
-19. **Mining** - Periodic resource gathering with cooldowns
-20. **Trivia** - Question/answer game with rewards
-21. **Duels** - 1v1 battles with betting
-22. **Gifting** - Transfer snowflakes between users
-23. **Avalanche Events** - Random server-wide bonus events
-24. **Stats Tracking** - Comprehensive user statistics
-25. **Admin Commands** - Tree modifier for XP events
+18. **Accessory Equipping** - Equip purchased roles as accessories with nickname changes and role ping notifications
+19. **Daily Rewards** - Login streaks with increasing bonuses
+20. **Mining** - Periodic resource gathering with cooldowns
+21. **Trivia** - Question/answer game with rewards
+22. **Duels** - 1v1 battles with betting
+23. **Gifting** - Transfer snowflakes between users
+24. **Avalanche Events** - Random server-wide bonus events
+25. **Stats Tracking** - Comprehensive user statistics with inventory view
+26. **Admin Commands** - Tree modifier for XP events
+27. **Filtered Leaderboards** - Category-specific rankings (snowflakes, cookies, hits, tree contributions, reindeer wins)
 
 ### Christmas Roles (Event-Specific)
 - **Cookie Crusher** (Role ID: 1433844421659824199) - 500 cookies
@@ -112,25 +127,32 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 - `!cookies [@user]` - Check cookie balance
 - `!daily` - Claim daily reward (snowflakes + cookies)
 - `!shop` - Open interactive button-based shop with categories
+- `!buy <item_id>` - Purchase an item (supports both snowflakes and cookies)
+- `!inventory` - View your full inventory (currencies, roles, upgrades, equipped accessory)
 - `!snowball @user` - Throw snowball at user
 - `!duel @user <bet>` - Start duel battle
-- `!leaderboard` - View rankings
+- `!leaderboard [category]` - View rankings (optional: snowflakes, cookies, hits, tree, reindeer)
 - `!stats [@user]` - View comprehensive statistics
 - `!achievements` - View unlocked achievements
 
+### Accessory Commands (NEW)
+- `!equip [role_id]` - Equip a purchased role as an accessory (shows list if no ID provided)
+- `!unequip` - Remove equipped accessory
+
 ### Christmas Event Commands
-- `!gamble <amount>` - Gamble snowflakes for powerups (2-second animation)
-- `!setsecretgifter @user` - Admin: Set secret gifter
-- `!revealsecretgifter` - Admin: Reveal secret gifter
+- `!gamblegift` - Gamble 100 snowflakes for mystery gifts (2-second animation)
+- `!secretgifter @user` - Admin: Set secret gifter
+- `!sendgift @user <message>` - Send secret gift (secret gifter only)
 - `!guessgifter @user` - Guess who the secret gifter is
 - `!setgiftprefix <emoji>` - Set emoji prefix for nickname
 - `!buildsnowman` - Start multiplayer snowman building (buttons)
-- `!reindeerrace` - Start Reindeer Rodeo race (buttons)
-- `!craft <recipe>` - View craftable gifts or craft specific recipe
+- `!reindeer` - Start Reindeer Rodeo race (buttons)
+- `!craft [recipe_id]` - View craftable gifts or craft specific recipe
 - `!materials` - View collected crafting materials
-- `!mygifts` - View crafted gifts inventory
+- `!gifts` - View your gifts inventory
+- `!opengift <number>` - Open a specific gift
 
-### Existing Commands
+### Other Commands
 - `!trivia` - Answer trivia questions
 - `!mine` - Mine resources with cooldown
 - `!gift @user <amount>` - Gift snowflakes to another user
