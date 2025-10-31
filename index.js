@@ -510,7 +510,7 @@ async function updateNickname(guild, userId, prefix) {
     }
 }
 
-client.on('ready', async () => {
+client.once('clientReady', async () => {
     console.log(`✅ Bot logged in as ${client.user.tag}`);
     
     await ensureDataDir();
