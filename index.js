@@ -1011,46 +1011,64 @@ client.on('messageCreate', async (message) => {
             const target = message.mentions.users.first();
             const bet = parseInt(args[1]);
             
-            if (!target) return message.reply('❌ Please mention someone to duel!');
+            if (!target) return message.reply('❌ Please mention someone to duel! Usage: `!duel @user <bet>`');
             if (target.id === message.author.id) return message.reply('❌ You cannot duel yourself!');
+            if (target.bot) return message.reply('❌ You cannot duel bots!');
             if (isNaN(bet) || bet <= 0) return message.reply('❌ Please specify a valid bet amount!');
-            if (user.snowflakes < bet) return message.reply('❌ You don\'t have enough snowflakes!');
+            if (bet < 10) return message.reply('❌ Minimum bet is 10 ❄️!');
+            if (user.snowflakes < bet) return message.reply(`❌ You don\'t have enough snowflakes! You have ${user.snowflakes} ❄️`);
             
             const targetUser = getUser(target.id);
-            if (targetUser.snowflakes < bet) return message.reply('❌ Your opponent doesn\'t have enough snowflakes!');
+            if (targetUser.snowflakes < bet) return message.reply(`❌ ${target.username} doesn\'t have enough snowflakes!`);
             
-            const attacker1Hits = Math.random() < 0.6 ? 1 : 0;
-            const attacker2Hits = Math.random() < 0.6 ? 1 : 0;
-            
-            let winner, loser, winnerUser, loserUser;
-            
-            if (attacker1Hits > attacker2Hits) {
-                winner = message.author;
-                loser = target;
-                winnerUser = user;
-                loserUser = targetUser;
-            } else if (attacker2Hits > attacker1Hits) {
-                winner = target;
-                loser = message.author;
-                winnerUser = targetUser;
-                loserUser = user;
-            } else {
-                return message.reply('🤝 The duel was a tie! No snowflakes exchanged.');
+            if (gameData.activeDuels && gameData.activeDuels[message.author.id]) {
+                return message.reply('❌ You already have an active duel! Finish it first.');
             }
             
-            winnerUser.snowflakes += bet;
-            loserUser.snowflakes -= bet;
-            winnerUser.snowballStats.wins++;
-            loserUser.snowballStats.losses++;
+            if (gameData.activeDuels && gameData.activeDuels[target.id]) {
+                return message.reply('❌ That player is already in a duel!');
+            }
+            
+            if (!gameData.activeDuels) gameData.activeDuels = {};
+            
+            gameData.activeDuels[message.author.id] = {
+                challenger: message.author.id,
+                opponent: target.id,
+                bet: bet,
+                timestamp: Date.now(),
+                status: 'pending'
+            };
+            gameData.activeDuels[target.id] = gameData.activeDuels[message.author.id];
             await saveData();
             
             const embed = new EmbedBuilder()
-                .setColor('#e74c3c')
-                .setTitle('⚔️ Frost Duel Results!')
-                .setDescription(`${winner.username} wins the duel and takes ${bet} ❄️ from ${loser.username}!`)
+                .setColor('#FF6347')
+                .setTitle('⚔️ Duel Challenge!')
+                .setDescription(`${message.author.username} has challenged ${target.username} to a duel!\n\n💰 **Bet:** ${bet} ❄️\n🎮 **Format:** Best of 3 rounds\n⚔️ **Choose:** Attack, Defend, or Special\n\n${target.username}, will you accept?`)
+                .setFooter({ text: 'Challenge expires in 60 seconds' })
                 .setTimestamp();
             
-            await message.reply({ embeds: [embed] });
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`duel_accept_${message.author.id}`)
+                        .setLabel('⚔️ Accept Duel')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId(`duel_decline_${message.author.id}`)
+                        .setLabel('🚫 Decline')
+                        .setStyle(ButtonStyle.Danger)
+                );
+            
+            await message.reply({ content: `${target}`, embeds: [embed], components: [row] });
+            
+            setTimeout(async () => {
+                if (gameData.activeDuels && gameData.activeDuels[message.author.id] && gameData.activeDuels[message.author.id].status === 'pending') {
+                    delete gameData.activeDuels[message.author.id];
+                    delete gameData.activeDuels[target.id];
+                    await saveData();
+                }
+            }, 60000);
         }
         
         else if (command === 'leaderboard') {
