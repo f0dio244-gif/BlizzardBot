@@ -13,7 +13,17 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 - Ready to run with Discord token
 
 ## Recent Changes
-- **October 31, 2025** (Evening): Bug Fixes & New Features Update
+- **October 31, 2025** (Evening - Update 2): Admin Tools & Chat Rewards
+  - **NEW**: Admin Commands - Give currencies and spawn events manually
+    - `!givesnowflakes @user <amount>` - Give snowflakes to any user
+    - `!givecookies @user <amount>` - Give cookies to any user
+    - `!spawnevent <type>` - Spawn events (weather, avalanche, elfstorm, poll)
+  - **NEW**: Exchange System - `!exchange <cookies>` to trade 50 ❄️ for 1 🍪
+  - **NEW**: Chat Rewards - Earn 3-7 snowflakes and 1-2 cookies per message (1 min cooldown)
+  - **IMPROVED**: Weather multipliers now apply to chat rewards
+  - **IMPROVED**: Legacy user migration ensures all cooldowns work properly
+
+- **October 31, 2025** (Evening - Update 1): Bug Fixes & New Features Update
   - **FIXED**: Shop roles tab navigation - roles category no longer returns to main menu
   - **FIXED**: Duplicate messages issue - proper interaction handling prevents double replies
   - **NEW**: Accessory Equipping System - equip purchased roles to show off with nickname changes
@@ -80,15 +90,17 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 
 ### Additional Features
 18. **Accessory Equipping** - Equip purchased roles as accessories with nickname changes and role ping notifications
-19. **Daily Rewards** - Login streaks with increasing bonuses
-20. **Mining** - Periodic resource gathering with cooldowns
-21. **Trivia** - Question/answer game with rewards
-22. **Duels** - 1v1 battles with betting
-23. **Gifting** - Transfer snowflakes between users
-24. **Avalanche Events** - Random server-wide bonus events
-25. **Stats Tracking** - Comprehensive user statistics with inventory view
-26. **Admin Commands** - Tree modifier for XP events
-27. **Filtered Leaderboards** - Category-specific rankings (snowflakes, cookies, hits, tree contributions, reindeer wins)
+19. **Chat Rewards** - Earn snowflakes and cookies by chatting (1 minute cooldown, weather multipliers apply)
+20. **Currency Exchange** - Trade snowflakes for cookies at 50:1 ratio
+21. **Daily Rewards** - Login streaks with increasing bonuses
+22. **Mining** - Periodic resource gathering with cooldowns
+23. **Trivia** - Question/answer game with rewards
+24. **Duels** - 1v1 battles with betting
+25. **Gifting** - Transfer snowflakes between users
+26. **Avalanche Events** - Random server-wide bonus events
+27. **Stats Tracking** - Comprehensive user statistics with inventory view
+28. **Admin Commands** - Currency management, event spawning, and tree modifiers
+29. **Filtered Leaderboards** - Category-specific rankings (snowflakes, cookies, hits, tree contributions, reindeer wins)
 
 ### Christmas Roles (Event-Specific)
 - **Cookie Crusher** (Role ID: 1433844421659824199) - 500 cookies
@@ -157,7 +169,13 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 - `!mine` - Mine resources with cooldown
 - `!gift @user <amount>` - Gift snowflakes to another user
 - `!catch` - Catch avalanche during events
+- `!exchange <cookies>` - Exchange 50 snowflakes for 1 cookie
+
+### Admin Commands
 - `!treemodifier <x>` - Set XP multiplier (admin)
+- `!givesnowflakes @user <amount>` - Give snowflakes to a user
+- `!givecookies @user <amount>` - Give cookies to a user
+- `!spawnevent <type>` - Spawn event manually (weather/avalanche/elfstorm/poll)
 
 ## Setup Requirements
 - Node.js 20

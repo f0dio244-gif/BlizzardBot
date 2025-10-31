@@ -176,6 +176,7 @@ function getUser(userId) {
         if (user.reindeerWins === undefined) user.reindeerWins = 0;
         if (user.equippedAccessory === undefined) user.equippedAccessory = null;
         if (!user.ownedRoles) user.ownedRoles = [];
+        if (!user.cooldowns) user.cooldowns = {};
     }
     return gameData.users[userId];
 }
@@ -582,12 +583,35 @@ client.on('messageCreate', async (message) => {
         await saveData();
     }
     
-    if (!message.content.startsWith(PREFIX)) return;
+    const user = getUser(message.author.id);
+    const now = Date.now();
+    const chatCooldown = 60000;
+    
+    if (!message.content.startsWith(PREFIX)) {
+        if (!user.cooldowns.chat || now - user.cooldowns.chat >= chatCooldown) {
+            const baseReward = Math.floor(Math.random() * 5) + 3;
+            const cookieReward = Math.floor(Math.random() * 2) + 1;
+            
+            let weatherMultiplier = 1;
+            if (gameData.currentWeather && now < gameData.weatherEnd) {
+                weatherMultiplier = gameData.currentWeather.snowflakeBonus || 1;
+            }
+            
+            const totalSnowflakes = Math.floor(baseReward * weatherMultiplier);
+            
+            user.snowflakes += totalSnowflakes;
+            user.cookies += cookieReward;
+            user.treeContributions++;
+            user.cooldowns.chat = now;
+            
+            await updateTree(message.channel, 2);
+            await saveData();
+        }
+        return;
+    }
     
     const args = message.content.slice(PREFIX.length).trim().split(/ +/);
     const command = args.shift().toLowerCase();
-    
-    const user = getUser(message.author.id);
     
     user.treeContributions++;
     if (user.treeContributions % 10 === 0) {
@@ -603,15 +627,16 @@ client.on('messageCreate', async (message) => {
                 .setDescription('Here are all available commands:')
                 .addFields(
                     { name: '🎄 Tree Commands', value: '`!tree` - View the community tree\n`!treemodifier <number>` - Set XP multiplier (admin)', inline: false },
-                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory', inline: false },
+                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory\n`!exchange <cookies>` - Exchange 50 ❄️ for 1 🍪', inline: false },
                     { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
                     { name: '🎭 Accessories', value: '`!equip [role_id]` - Equip a purchased role\n`!unequip` - Remove equipped accessory', inline: false },
                     { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix', inline: false },
                     { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
                     { name: '🎅 Secret Gifters', value: '`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift\n`!guessgifter @user` - Guess who sent gift', inline: false },
                     { name: '⛄ Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false },
-                    { name: '📊 Stats', value: '`!leaderboard` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View achievements', inline: false },
-                    { name: '🎮 Events', value: '`!catch` - Catch avalanche snowflakes\nAutomatic: Weather Alerts, Elf Storms, Polls, North Pole News', inline: false }
+                    { name: '📊 Stats', value: '`!leaderboard [category]` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View achievements', inline: false },
+                    { name: '🎮 Events', value: '`!catch` - Catch avalanche snowflakes\n💬 Chat to earn snowflakes (1 min cooldown)\nAutomatic: Weather Alerts, Elf Storms, Polls, North Pole News', inline: false },
+                    { name: '⚙️ Admin Commands', value: '`!givesnowflakes @user <amt>` - Give snowflakes\n`!givecookies @user <amt>` - Give cookies\n`!spawnevent <type>` - Spawn event (weather/avalanche/elfstorm/poll)', inline: false }
                 )
                 .setFooter({ text: 'Merry Christmas! Enjoy the festive season!' });
             
@@ -651,6 +676,126 @@ client.on('messageCreate', async (message) => {
             await saveData();
             
             await message.reply(`✅ Tree XP modifier set to x${modifier}!`);
+        }
+        
+        else if (command === 'givesnowflakes') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            const amount = parseInt(args[1]);
+            
+            if (!target) {
+                return message.reply('❌ Please mention a user! Usage: `!givesnowflakes @user <amount>`');
+            }
+            
+            if (isNaN(amount) || amount <= 0) {
+                return message.reply('❌ Please provide a valid positive amount!');
+            }
+            
+            const targetUser = getUser(target.id);
+            targetUser.snowflakes += amount;
+            await saveData();
+            
+            await message.reply(`✅ Gave ${amount} ❄️ to ${target.username}!`);
+        }
+        
+        else if (command === 'givecookies') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            const amount = parseInt(args[1]);
+            
+            if (!target) {
+                return message.reply('❌ Please mention a user! Usage: `!givecookies @user <amount>`');
+            }
+            
+            if (isNaN(amount) || amount <= 0) {
+                return message.reply('❌ Please provide a valid positive amount!');
+            }
+            
+            const targetUser = getUser(target.id);
+            targetUser.cookies += amount;
+            await saveData();
+            
+            await message.reply(`✅ Gave ${amount} 🍪 to ${target.username}!`);
+        }
+        
+        else if (command === 'spawnevent') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const eventType = args[0]?.toLowerCase();
+            
+            if (!eventType) {
+                return message.reply('❌ Please specify an event type! Options: `weather`, `avalanche`, `elfstorm`, `poll`');
+            }
+            
+            if (eventType === 'weather') {
+                await startWeatherEvent();
+                await message.reply('✅ Weather event started!');
+            } else if (eventType === 'avalanche') {
+                if (gameData.avalancheActive) {
+                    return message.reply('❌ An avalanche event is already active!');
+                }
+                gameData.avalancheActive = true;
+                const embed = new EmbedBuilder()
+                    .setColor('#ff0000')
+                    .setTitle('🌨️ AVALANCHE EVENT! 🌨️')
+                    .setDescription('Quick! Type `!catch` in the next 30 seconds to earn bonus snowflakes!')
+                    .setTimestamp();
+                await message.channel.send({ embeds: [embed] });
+                
+                setTimeout(() => {
+                    gameData.avalancheActive = false;
+                }, 30000);
+                
+                await message.reply('✅ Avalanche event spawned!');
+            } else if (eventType === 'elfstorm') {
+                if (gameData.elfStormActive) {
+                    return message.reply('❌ An elf storm event is already active!');
+                }
+                await startElfStorm();
+                await message.reply('✅ Elf storm event started!');
+            } else if (eventType === 'poll') {
+                await sendChristmasPoll();
+                await message.reply('✅ Christmas poll sent!');
+            } else {
+                await message.reply('❌ Invalid event type! Options: `weather`, `avalanche`, `elfstorm`, `poll`');
+            }
+        }
+        
+        else if (command === 'exchange') {
+            const cookieAmount = parseInt(args[0]);
+            
+            if (isNaN(cookieAmount) || cookieAmount <= 0) {
+                return message.reply('❌ Please specify how many cookies you want! Usage: `!exchange <cookies>`\n💡 Exchange rate: 50 ❄️ = 1 🍪');
+            }
+            
+            const snowflakesCost = cookieAmount * 50;
+            
+            if (user.snowflakes < snowflakesCost) {
+                return message.reply(`❌ Not enough snowflakes! You need ${snowflakesCost} ❄️ to get ${cookieAmount} 🍪\nYou have: ${user.snowflakes} ❄️`);
+            }
+            
+            user.snowflakes -= snowflakesCost;
+            user.cookies += cookieAmount;
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('💱 Exchange Complete!')
+                .setDescription(`Successfully exchanged ${snowflakesCost} ❄️ for ${cookieAmount} 🍪!`)
+                .addFields(
+                    { name: 'New Balance', value: `${user.snowflakes} ❄️ | ${user.cookies} 🍪`, inline: false }
+                )
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
         }
         
         else if (command === 'snowflakes') {
