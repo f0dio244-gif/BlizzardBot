@@ -15,6 +15,7 @@ const TREE_CHANNEL_ID = '1432733647663927347';
 const TREE_NOTIFICATION_CHANNEL = '1414699786745024612';
 const NEWS_CHANNEL_ID = '1396482612247134348';
 const NEWS_ROLE_ID = '1433844612002218014';
+const ACCESSORY_PING_ROLE_ID = '1433844612002218014';
 const DATA_DIR = './data';
 const PREFIX = '!';
 
@@ -39,26 +40,32 @@ let gameData = {
     secretGifter: null,
     reindeerRace: null,
     shopItems: [
-        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, roleId: 1432776246919430254 },
-        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, roleId: 1432776173712179324 },
-        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, roleId: 1432776246919430254 },
-        { id: 'role4', name: '🍪 Cookie Crusher', type: 'role', price: 2000, roleId: '1433840908541100164' },
-        { id: 'role5', name: '🦌 Raindeers', type: 'role', price: 2500, roleId: '1433841457113993367' },
-        { id: 'role6', name: '🔥 Firecrackers', type: 'role', price: 3000, roleId: '1433841755043922080' },
-        { id: 'role7', name: '🎁 Gift Master', type: 'role', price: 3500, roleId: '1433841922258112552' },
-        { id: 'role8', name: '🌨️ Master Snowballer', type: 'role', price: 4000, roleId: '1433842073269964821' },
-        { id: 'snowball_speed', name: 'Speed Snowball', type: 'upgrade', price: 300, description: '+10% accuracy' },
-        { id: 'snowball_heavy', name: 'Heavy Snowball', type: 'upgrade', price: 400, description: '+20% damage' },
-        { id: 'tree_star', name: '⭐ Tree Star', type: 'decoration', price: 500 },
-        { id: 'tree_ornament_red', name: '🔴 Red Ornament', type: 'decoration', price: 150 },
-        { id: 'tree_ornament_blue', name: '🔵 Blue Ornament', type: 'decoration', price: 150 },
-        { id: 'tree_ornament_gold', name: '🟡 Gold Ornament', type: 'decoration', price: 200 },
-        { id: 'tree_lights', name: '💡 Tree Lights', type: 'decoration', price: 250 },
-        { id: 'tree_candy_cane', name: '🍬 Candy Cane', type: 'decoration', price: 180 },
-        { id: 'tree_bell', name: '🔔 Jingle Bell', type: 'decoration', price: 220 },
-        { id: 'tree_snowflake', name: '❄️ Snowflake Decoration', type: 'decoration', price: 170 },
-        { id: 'tree_gift', name: '🎁 Gift Box', type: 'decoration', price: 300 },
-        { id: 'tree_angel', name: '👼 Angel', type: 'decoration', price: 600 },
+        { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 500, currency: 'snowflakes', roleId: 1432776246919430254 },
+        { id: 'role2', name: '🎄 Tree Guardian', type: 'role', price: 1000, currency: 'snowflakes', roleId: 1432776173712179324 },
+        { id: 'role3', name: '⛄ Snowman Expert', type: 'role', price: 1500, currency: 'snowflakes', roleId: 1432776246919430254 },
+        { id: 'role4', name: '🍪 Cookie Crusher', type: 'role', price: 2000, currency: 'snowflakes', roleId: '1433840908541100164' },
+        { id: 'role5', name: '🦌 Raindeers', type: 'role', price: 2500, currency: 'snowflakes', roleId: '1433841457113993367' },
+        { id: 'role6', name: '🔥 Firecrackers', type: 'role', price: 3000, currency: 'snowflakes', roleId: '1433841755043922080' },
+        { id: 'role7', name: '🎁 Gift Master', type: 'role', price: 3500, currency: 'snowflakes', roleId: '1433841922258112552' },
+        { id: 'role8', name: '🌨️ Master Snowballer', type: 'role', price: 4000, currency: 'snowflakes', roleId: '1433842073269964821' },
+        { id: 'role9', name: '🌟 VIP Santa', type: 'role', price: 500, currency: 'cookies', roleId: '1433844612002218014' },
+        { id: 'role10', name: '🎅 Santa\'s Helper', type: 'role', price: 800, currency: 'cookies', roleId: '1433844612002218014' },
+        { id: 'snowball_speed', name: 'Speed Snowball', type: 'upgrade', price: 300, currency: 'snowflakes', description: '+10% accuracy' },
+        { id: 'snowball_heavy', name: 'Heavy Snowball', type: 'upgrade', price: 400, currency: 'snowflakes', description: '+20% damage' },
+        { id: 'lucky_charm', name: '🍀 Lucky Charm', type: 'upgrade', price: 250, currency: 'cookies', description: '+15% reward bonus' },
+        { id: 'cookie_magnet', name: '🧲 Cookie Magnet', type: 'upgrade', price: 350, currency: 'cookies', description: '+2 cookies per activity' },
+        { id: 'tree_star', name: '⭐ Tree Star', type: 'decoration', price: 500, currency: 'snowflakes' },
+        { id: 'tree_ornament_red', name: '🔴 Red Ornament', type: 'decoration', price: 150, currency: 'snowflakes' },
+        { id: 'tree_ornament_blue', name: '🔵 Blue Ornament', type: 'decoration', price: 150, currency: 'snowflakes' },
+        { id: 'tree_ornament_gold', name: '🟡 Gold Ornament', type: 'decoration', price: 200, currency: 'snowflakes' },
+        { id: 'tree_lights', name: '💡 Tree Lights', type: 'decoration', price: 250, currency: 'snowflakes' },
+        { id: 'tree_candy_cane', name: '🍬 Candy Cane', type: 'decoration', price: 180, currency: 'snowflakes' },
+        { id: 'tree_bell', name: '🔔 Jingle Bell', type: 'decoration', price: 220, currency: 'snowflakes' },
+        { id: 'tree_snowflake', name: '❄️ Snowflake Decoration', type: 'decoration', price: 170, currency: 'snowflakes' },
+        { id: 'tree_gift', name: '🎁 Gift Box', type: 'decoration', price: 300, currency: 'snowflakes' },
+        { id: 'tree_angel', name: '👼 Angel', type: 'decoration', price: 600, currency: 'snowflakes' },
+        { id: 'tree_gingerbread', name: '🍪 Gingerbread Man', type: 'decoration', price: 100, currency: 'cookies' },
+        { id: 'tree_wreath', name: '🌿 Festive Wreath', type: 'decoration', price: 150, currency: 'cookies' },
     ],
     craftingRecipes: [
         { id: 'common_gift', name: 'Common Gift', materials: { 'wrapping_paper': 2, 'ribbon': 1 }, rarity: 'common' },
@@ -155,7 +162,9 @@ function getUser(userId) {
             gifts: [],
             giftPrefix: null,
             craftedGifts: [],
-            reindeerWins: 0
+            reindeerWins: 0,
+            equippedAccessory: null,
+            ownedRoles: []
         };
     } else {
         const user = gameData.users[userId];
@@ -165,6 +174,8 @@ function getUser(userId) {
         if (user.giftPrefix === undefined) user.giftPrefix = null;
         if (!user.craftedGifts) user.craftedGifts = [];
         if (user.reindeerWins === undefined) user.reindeerWins = 0;
+        if (user.equippedAccessory === undefined) user.equippedAccessory = null;
+        if (!user.ownedRoles) user.ownedRoles = [];
     }
     return gameData.users[userId];
 }
@@ -592,8 +603,9 @@ client.on('messageCreate', async (message) => {
                 .setDescription('Here are all available commands:')
                 .addFields(
                     { name: '🎄 Tree Commands', value: '`!tree` - View the community tree\n`!treemodifier <number>` - Set XP multiplier (admin)', inline: false },
-                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes', inline: false },
+                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory', inline: false },
                     { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
+                    { name: '🎭 Accessories', value: '`!equip [role_id]` - Equip a purchased role\n`!unequip` - Remove equipped accessory', inline: false },
                     { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix', inline: false },
                     { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
                     { name: '🎅 Secret Gifters', value: '`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift\n`!guessgifter @user` - Guess who sent gift', inline: false },
@@ -735,13 +747,28 @@ client.on('messageCreate', async (message) => {
             const item = gameData.shopItems.find(i => i.id === itemId);
             
             if (!item) return message.reply('❌ Item not found! Use !shop to see available items.');
-            if (user.snowflakes < item.price) return message.reply(`❌ Not enough snowflakes! You need ${item.price} ❄️`);
             
-            user.snowflakes -= item.price;
+            const currency = item.currency || 'snowflakes';
+            const currencyEmoji = currency === 'cookies' ? '🍪' : '❄️';
+            const userBalance = currency === 'cookies' ? user.cookies : user.snowflakes;
+            
+            if (userBalance < item.price) {
+                return message.reply(`❌ Not enough ${currency}! You need ${item.price} ${currencyEmoji}`);
+            }
+            
+            if (currency === 'cookies') {
+                user.cookies -= item.price;
+            } else {
+                user.snowflakes -= item.price;
+            }
             
             if (item.type === 'upgrade') {
                 if (user.upgrades.includes(item.id)) {
-                    user.snowflakes += item.price;
+                    if (currency === 'cookies') {
+                        user.cookies += item.price;
+                    } else {
+                        user.snowflakes += item.price;
+                    }
                     return message.reply('❌ You already own this upgrade!');
                 }
                 user.upgrades.push(item.id);
@@ -750,7 +777,11 @@ client.on('messageCreate', async (message) => {
                 gameData.tree.decorations.push(item.id);
             } else if (item.type === 'role') {
                 if (!item.roleId) {
-                    user.snowflakes += item.price;
+                    if (currency === 'cookies') {
+                        user.cookies += item.price;
+                    } else {
+                        user.snowflakes += item.price;
+                    }
                     await saveData();
                     return message.reply('❌ This role has not been configured yet! Contact an admin. (Refunded)');
                 }
@@ -760,30 +791,45 @@ client.on('messageCreate', async (message) => {
                     const role = await message.guild.roles.fetch(item.roleId);
                     
                     if (!role) {
-                        user.snowflakes += item.price;
+                        if (currency === 'cookies') {
+                            user.cookies += item.price;
+                        } else {
+                            user.snowflakes += item.price;
+                        }
                         await saveData();
                         return message.reply('❌ Role not found in server! Contact an admin. (Refunded)');
                     }
                     
                     if (member.roles.cache.has(item.roleId)) {
-                        user.snowflakes += item.price;
+                        if (currency === 'cookies') {
+                            user.cookies += item.price;
+                        } else {
+                            user.snowflakes += item.price;
+                        }
                         await saveData();
                         return message.reply('❌ You already have this role! (Refunded)');
                     }
                     
                     await member.roles.add(role);
+                    if (!user.ownedRoles.includes(item.id)) {
+                        user.ownedRoles.push(item.id);
+                    }
                     await saveData();
-                    return message.reply(`✅ Successfully purchased **${item.name}** for ${item.price} ❄️! Role granted!`);
+                    return message.reply(`✅ Successfully purchased **${item.name}** for ${item.price} ${currencyEmoji}! Role granted! Use \`!equip ${item.id}\` to show it off!`);
                 } catch (error) {
                     console.error('Error granting role:', error);
-                    user.snowflakes += item.price;
+                    if (currency === 'cookies') {
+                        user.cookies += item.price;
+                    } else {
+                        user.snowflakes += item.price;
+                    }
                     await saveData();
                     return message.reply('❌ Failed to grant role! The bot may lack permissions. (Refunded)');
                 }
             }
             
             await saveData();
-            await message.reply(`✅ Successfully purchased **${item.name}** for ${item.price} ❄️!`);
+            await message.reply(`✅ Successfully purchased **${item.name}** for ${item.price} ${currencyEmoji}!`);
         }
         
         else if (command === 'snowball') {
@@ -843,34 +889,79 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'leaderboard') {
-            const sortedBySnowflakes = Object.entries(gameData.users)
-                .sort((a, b) => b[1].snowflakes - a[1].snowflakes)
-                .slice(0, 10);
-            
-            const sortedByHits = Object.entries(gameData.users)
-                .sort((a, b) => b[1].snowballStats.hits - a[1].snowballStats.hits)
-                .slice(0, 5);
+            const category = args[0]?.toLowerCase() || 'all';
             
             const embed = new EmbedBuilder()
                 .setColor('#f39c12')
                 .setTitle('🏆 Winter Leaderboard')
-                .addFields(
-                    { 
-                        name: '❄️ Richest Players', 
-                        value: sortedBySnowflakes.map((entry, i) => 
-                            `${i + 1}. <@${entry[0]}>: ${entry[1].snowflakes} ❄️`
-                        ).join('\n') || 'No players yet',
-                        inline: false 
-                    },
-                    { 
-                        name: '🎯 Best Shooters', 
-                        value: sortedByHits.map((entry, i) => 
-                            `${i + 1}. <@${entry[0]}>: ${entry[1].snowballStats.hits} hits`
-                        ).join('\n') || 'No players yet',
-                        inline: false 
-                    }
-                )
                 .setTimestamp();
+            
+            if (category === 'all' || category === 'snowflakes') {
+                const sortedBySnowflakes = Object.entries(gameData.users)
+                    .sort((a, b) => b[1].snowflakes - a[1].snowflakes)
+                    .slice(0, 10);
+                embed.addFields({ 
+                    name: '❄️ Richest Players (Snowflakes)', 
+                    value: sortedBySnowflakes.map((entry, i) => 
+                        `${i + 1}. <@${entry[0]}>: ${entry[1].snowflakes} ❄️`
+                    ).join('\n') || 'No players yet',
+                    inline: false 
+                });
+            }
+            
+            if (category === 'all' || category === 'cookies') {
+                const sortedByCookies = Object.entries(gameData.users)
+                    .sort((a, b) => b[1].cookies - a[1].cookies)
+                    .slice(0, 10);
+                embed.addFields({ 
+                    name: '🍪 Cookie Collectors', 
+                    value: sortedByCookies.map((entry, i) => 
+                        `${i + 1}. <@${entry[0]}>: ${entry[1].cookies} 🍪`
+                    ).join('\n') || 'No players yet',
+                    inline: false 
+                });
+            }
+            
+            if (category === 'all' || category === 'hits') {
+                const sortedByHits = Object.entries(gameData.users)
+                    .sort((a, b) => b[1].snowballStats.hits - a[1].snowballStats.hits)
+                    .slice(0, 10);
+                embed.addFields({ 
+                    name: '🎯 Best Snowball Shooters', 
+                    value: sortedByHits.map((entry, i) => 
+                        `${i + 1}. <@${entry[0]}>: ${entry[1].snowballStats.hits} hits`
+                    ).join('\n') || 'No players yet',
+                    inline: false 
+                });
+            }
+            
+            if (category === 'tree') {
+                const sortedByContributions = Object.entries(gameData.users)
+                    .sort((a, b) => b[1].treeContributions - a[1].treeContributions)
+                    .slice(0, 10);
+                embed.addFields({ 
+                    name: '🎄 Top Tree Contributors', 
+                    value: sortedByContributions.map((entry, i) => 
+                        `${i + 1}. <@${entry[0]}>: ${entry[1].treeContributions} contributions`
+                    ).join('\n') || 'No players yet',
+                    inline: false 
+                });
+            }
+            
+            if (category === 'reindeer') {
+                const sortedByRaces = Object.entries(gameData.users)
+                    .sort((a, b) => b[1].reindeerWins - a[1].reindeerWins)
+                    .slice(0, 10);
+                embed.addFields({ 
+                    name: '🦌 Reindeer Race Champions', 
+                    value: sortedByRaces.map((entry, i) => 
+                        `${i + 1}. <@${entry[0]}>: ${entry[1].reindeerWins} wins`
+                    ).join('\n') || 'No players yet',
+                    inline: false 
+                });
+            }
+            
+            embed.setFooter({ text: 'Use !leaderboard [snowflakes|cookies|hits|tree|reindeer] for specific categories' });
             
             await message.reply({ embeds: [embed] });
         }
@@ -1360,6 +1451,95 @@ client.on('messageCreate', async (message) => {
             }
         }
         
+        else if (command === 'equip') {
+            const roleId = args[0];
+            
+            if (!roleId) {
+                const embed = new EmbedBuilder()
+                    .setColor('#9B59B6')
+                    .setTitle('🎭 Your Owned Roles')
+                    .setDescription(user.ownedRoles.length > 0 
+                        ? user.ownedRoles.map(id => {
+                            const item = gameData.shopItems.find(i => i.id === id);
+                            return item ? `${item.name} - ID: ${item.id}` : id;
+                        }).join('\n')
+                        : 'You don\'t own any roles yet! Buy them from the shop using `!shop`')
+                    .setFooter({ text: 'Use !equip <role_id> to equip a role' })
+                    .setTimestamp();
+                
+                return message.reply({ embeds: [embed] });
+            }
+            
+            if (!user.ownedRoles.includes(roleId)) {
+                return message.reply('❌ You don\'t own this role! Buy it from the shop first.');
+            }
+            
+            const item = gameData.shopItems.find(i => i.id === roleId);
+            if (!item) {
+                return message.reply('❌ Role not found!');
+            }
+            
+            user.equippedAccessory = roleId;
+            const prefix = item.name.split(' ')[0];
+            const success = await updateNickname(message.guild, message.author.id, prefix);
+            await saveData();
+            
+            try {
+                const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                if (channel) {
+                    const embed = new EmbedBuilder()
+                        .setColor('#FF1493')
+                        .setTitle('✨ New Accessory Equipped!')
+                        .setDescription(`<@&${ACCESSORY_PING_ROLE_ID}> ${message.author.username} just equipped **${item.name}**!`)
+                        .setTimestamp();
+                    await channel.send({ embeds: [embed] });
+                }
+            } catch (error) {
+                console.error('Error sending accessory notification:', error);
+            }
+            
+            if (success) {
+                await message.reply(`✅ Successfully equipped **${item.name}**! Your nickname has been updated.`);
+            } else {
+                await message.reply(`✅ Equipped **${item.name}**, but couldn't update nickname (permission issue or name too long).`);
+            }
+        }
+        
+        else if (command === 'unequip') {
+            if (!user.equippedAccessory) {
+                return message.reply('❌ You don\'t have any accessory equipped!');
+            }
+            
+            user.equippedAccessory = null;
+            await updateNickname(message.guild, message.author.id, user.giftPrefix);
+            await saveData();
+            
+            await message.reply('✅ Accessory unequipped! Nickname restored.');
+        }
+        
+        else if (command === 'inventory') {
+            const embed = new EmbedBuilder()
+                .setColor('#3498db')
+                .setTitle('🎒 Your Inventory')
+                .addFields(
+                    { name: '💰 Currency', value: `${user.snowflakes} ❄️ Snowflakes\n${user.cookies} 🍪 Cookies`, inline: true },
+                    { name: '🎭 Owned Roles', value: user.ownedRoles.length > 0 
+                        ? user.ownedRoles.map(id => gameData.shopItems.find(i => i.id === id)?.name || id).join('\n').substring(0, 1024)
+                        : 'None', inline: true },
+                    { name: '⚡ Upgrades', value: user.upgrades.length > 0 
+                        ? user.upgrades.map(id => gameData.shopItems.find(i => i.id === id)?.name || id).join('\n').substring(0, 1024)
+                        : 'None', inline: false },
+                    { name: '🎁 Gifts', value: `${user.gifts.length} gifts`, inline: true },
+                    { name: '🎨 Decorations Placed', value: `${user.decorations.length} decorations`, inline: true },
+                    { name: '✨ Equipped', value: user.equippedAccessory 
+                        ? gameData.shopItems.find(i => i.id === user.equippedAccessory)?.name || 'Unknown'
+                        : 'None', inline: true }
+                )
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
     } catch (error) {
         console.error('Error handling command:', error);
         await message.reply('❌ An error occurred while processing your command.').catch(() => {});
@@ -1396,9 +1576,10 @@ client.on('interactionCreate', async (interaction) => {
                 );
             
             await interaction.update({ embeds: [embed], components: [row] });
+            return;
         }
         
-        else if (interaction.customId.startsWith('shop_')) {
+        if (interaction.customId.startsWith('shop_') && interaction.customId !== 'shop_back') {
             const parts = interaction.customId.split('_');
             const category = parts[1];
             const page = parts[2] ? parseInt(parts[2]) : 0;
@@ -1422,7 +1603,9 @@ client.on('interactionCreate', async (interaction) => {
                 embed.addFields({ name: 'No items available', value: 'This category is currently empty!', inline: false });
             } else {
                 pageItems.forEach(item => {
-                    let desc = `💰 Price: ${item.price} ❄️`;
+                    const currency = item.currency || 'snowflakes';
+                    const currencyEmoji = currency === 'cookies' ? '🍪' : '❄️';
+                    let desc = `💰 Price: ${item.price} ${currencyEmoji}`;
                     if (item.description) desc += `\n${item.description}`;
                     embed.addFields({ name: item.name, value: desc, inline: true });
                 });
@@ -1483,15 +1666,27 @@ client.on('interactionCreate', async (interaction) => {
                 return await interaction.reply({ content: '❌ Item not found!', ephemeral: true });
             }
             
-            if (user.snowflakes < item.price) {
-                return await interaction.reply({ content: `❌ Not enough snowflakes! You need ${item.price} ❄️`, ephemeral: true });
+            const currency = item.currency || 'snowflakes';
+            const currencyEmoji = currency === 'cookies' ? '🍪' : '❄️';
+            const userBalance = currency === 'cookies' ? user.cookies : user.snowflakes;
+            
+            if (userBalance < item.price) {
+                return await interaction.reply({ content: `❌ Not enough ${currency}! You need ${item.price} ${currencyEmoji}`, ephemeral: true });
             }
             
-            user.snowflakes -= item.price;
+            if (currency === 'cookies') {
+                user.cookies -= item.price;
+            } else {
+                user.snowflakes -= item.price;
+            }
             
             if (item.type === 'upgrade') {
                 if (user.upgrades.includes(item.id)) {
-                    user.snowflakes += item.price;
+                    if (currency === 'cookies') {
+                        user.cookies += item.price;
+                    } else {
+                        user.snowflakes += item.price;
+                    }
                     return await interaction.reply({ content: '❌ You already own this upgrade!', ephemeral: true });
                 }
                 user.upgrades.push(item.id);
@@ -1504,22 +1699,37 @@ client.on('interactionCreate', async (interaction) => {
                     const role = await interaction.guild.roles.fetch(item.roleId);
                     
                     if (!role) {
-                        user.snowflakes += item.price;
+                        if (currency === 'cookies') {
+                            user.cookies += item.price;
+                        } else {
+                            user.snowflakes += item.price;
+                        }
                         await saveData();
                         return await interaction.reply({ content: '❌ Role not found in server!', ephemeral: true });
                     }
                     
                     if (member.roles.cache.has(item.roleId)) {
-                        user.snowflakes += item.price;
+                        if (currency === 'cookies') {
+                            user.cookies += item.price;
+                        } else {
+                            user.snowflakes += item.price;
+                        }
                         await saveData();
                         return await interaction.reply({ content: '❌ You already have this role!', ephemeral: true });
                     }
                     
                     await member.roles.add(role);
+                    if (!user.ownedRoles.includes(item.id)) {
+                        user.ownedRoles.push(item.id);
+                    }
                     await saveData();
-                    return await interaction.reply({ content: `✅ Successfully purchased **${item.name}**! Role granted!`, ephemeral: true });
+                    return await interaction.reply({ content: `✅ Successfully purchased **${item.name}**! Role granted! Use \`!equip ${item.id}\` to show it off!`, ephemeral: true });
                 } catch (error) {
-                    user.snowflakes += item.price;
+                    if (currency === 'cookies') {
+                        user.cookies += item.price;
+                    } else {
+                        user.snowflakes += item.price;
+                    }
                     await saveData();
                     return await interaction.reply({ content: '❌ Failed to grant role!', ephemeral: true });
                 }
@@ -1635,7 +1845,9 @@ client.on('interactionCreate', async (interaction) => {
         
     } catch (error) {
         console.error('Error handling interaction:', error);
-        await interaction.reply({ content: '❌ An error occurred!', ephemeral: true }).catch(() => {});
+        if (!interaction.replied && !interaction.deferred) {
+            await interaction.reply({ content: '❌ An error occurred!', ephemeral: true }).catch(() => {});
+        }
     }
 });
 
