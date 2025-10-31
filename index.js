@@ -2,6 +2,8 @@ const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder
 const fs = require('fs').promises;
 const path = require('path');
 
+
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
