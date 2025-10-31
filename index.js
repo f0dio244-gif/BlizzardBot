@@ -849,6 +849,7 @@ client.on('messageCreate', async (message) => {
         else if (command === 'gift') {
             const target = message.mentions.users.first();
             const amount = parseInt(args[1]);
+            const giftMessage = args.slice(2).join(' ');
             
             if (!target) return message.reply('❌ Please mention a user to gift snowflakes to!');
             if (target.id === message.author.id) return message.reply('❌ You cannot gift yourself!');
@@ -860,7 +861,18 @@ client.on('messageCreate', async (message) => {
             targetUser.snowflakes += amount;
             await saveData();
             
-            await message.reply(`🎁 You gifted **${amount} ❄️** to ${target.username}!`);
+            try {
+                const dmEmbed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('🎁 You Received a Gift!')
+                    .setDescription(`**${message.author.username}** gifted you **${amount} ❄️**!${giftMessage ? `\n\n**Message:** "${giftMessage}"` : ''}`)
+                    .setTimestamp();
+                await target.send({ embeds: [dmEmbed] });
+            } catch (error) {
+                console.log('Could not DM user about gift');
+            }
+            
+            await message.reply(`🎁 You gifted **${amount} ❄️** to ${target.username}!${giftMessage ? ' Your message was sent!' : ''}`);
         }
         
         else if (command === 'shop') {
