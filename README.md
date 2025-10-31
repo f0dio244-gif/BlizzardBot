@@ -150,3 +150,4 @@ The bot is designed to encourage community interaction and engagement. Every com
 ---
 
 **Bot Status**: ✅ Online and ready to spread winter cheer!
+# BlizzardBot
