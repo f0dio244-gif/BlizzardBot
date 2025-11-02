@@ -710,6 +710,52 @@ client.on('messageCreate', async (message) => {
             await message.reply({ embeds: [embed1], components: [row] });
         }
         
+        else if (command === 'tutorial') {
+            const embed = new EmbedBuilder()
+                .setColor('#00FF7F')
+                .setTitle('🎅 Welcome to the Christmas Bot Tutorial!')
+                .setDescription('Learn how to use the bot and start your festive journey!\n\n**Choose a topic below to learn more:**')
+                .addFields(
+                    { name: '📚 Getting Started', value: 'Learn the basics and how to earn your first rewards!', inline: false },
+                    { name: '💰 Economy & Currency', value: 'Understand snowflakes ❄️ and cookies 🍪', inline: false },
+                    { name: '🎮 Games & Activities', value: 'Discover all the fun games you can play!', inline: false },
+                    { name: '🛒 Shopping & Upgrades', value: 'Learn how to spend your currency wisely!', inline: false },
+                    { name: '🎁 Advanced Features', value: 'Explore heists, lotteries, prestige, and more!', inline: false }
+                )
+                .setFooter({ text: 'Click a button below to explore!' })
+                .setTimestamp();
+            
+            const row1 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_start')
+                        .setLabel('📚 Getting Started')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_economy')
+                        .setLabel('💰 Economy')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_games')
+                        .setLabel('🎮 Games')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            const row2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_shop')
+                        .setLabel('🛒 Shopping')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_advanced')
+                        .setLabel('🎁 Advanced')
+                        .setStyle(ButtonStyle.Danger)
+                );
+            
+            await message.reply({ embeds: [embed], components: [row1, row2] });
+        }
+        
         else if (command === 'tree') {
             const attachment = getTreeAttachment();
             const embed = new EmbedBuilder()
@@ -2803,6 +2849,185 @@ client.on('interactionCreate', async (interaction) => {
                 );
             
             await interaction.update({ embeds: [embed1], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_start') {
+            const embed = new EmbedBuilder()
+                .setColor('#00FF7F')
+                .setTitle('📚 Getting Started with Christmas Bot')
+                .setDescription('Welcome! Here\'s everything you need to know to get started:')
+                .addFields(
+                    { name: '🎯 Your First Steps', value: '1. Type `!daily` to claim your first 50+ ❄️ snowflakes!\n2. Chat in the server to earn rewards (1 min cooldown)\n3. Type `!mine` to gather snowflakes and materials\n4. Check your balance with `!snowflakes`', inline: false },
+                    { name: '💬 Earning by Chatting', value: 'Simply chat normally! Every message earns you:\n• 3-7 ❄️ snowflakes\n• 1-2 🍪 cookies\n• Contribution to the community tree', inline: false },
+                    { name: '🎄 Community Tree', value: 'Everyone contributes to a shared Christmas tree!\n• Use `!tree` to view progress\n• Tree levels up and rewards EVERYONE\n• Your contributions are tracked', inline: false },
+                    { name: '📝 Next Steps', value: 'Use `!tutorial` and click **💰 Economy** to learn about currencies!\nOr type `!cmds` to see all commands.', inline: false }
+                )
+                .setFooter({ text: 'Click Back to return to tutorial menu' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_menu')
+                        .setLabel('⬅️ Back to Menu')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_economy') {
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('💰 Economy & Currency System')
+                .setDescription('The bot uses a dual-currency system!')
+                .addFields(
+                    { name: '❄️ Snowflakes', value: '**Primary Currency**\n• Earned by chatting, mining, dailies\n• Used for: Roles, upgrades, decorations\n• Trade rate: 50 ❄️ = 1 🍪\n• Commands: `!daily`, `!mine`, `!gift @user <amt>`', inline: false },
+                    { name: '🍪 Cookies', value: '**Premium Currency**\n• Harder to earn, more valuable\n• Earned by: Chatting, special events, exchanges\n• Used for: Exclusive roles, special upgrades\n• Command: `!exchange <cookies>` to convert snowflakes', inline: false },
+                    { name: '💸 Earning Methods', value: '• `!daily` - 50-250 ❄️ (streak bonus!)\n• `!mine` - 25-75 ❄️ + materials (1hr cooldown)\n• Chatting - Earn both currencies\n• Games - Win big rewards!\n• Events - Weather boosts, elf storms', inline: false },
+                    { name: '🎁 Spending Wisely', value: 'Save for roles or gamble for big wins!\n• Shop: `!shop`\n• Gamble: `!gamble <amount>`\n• Check balance: `!snowflakes`', inline: false }
+                )
+                .setFooter({ text: 'Smart saving = Success!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_menu')
+                        .setLabel('⬅️ Back to Menu')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_games') {
+            const embed = new EmbedBuilder()
+                .setColor('#3498db')
+                .setTitle('🎮 Games & Activities')
+                .setDescription('So many ways to have fun and earn rewards!')
+                .addFields(
+                    { name: '❄️ Combat Games', value: '• `!snowball @user` - Throw snowballs (10s cooldown)\n• `!duel @user <bet>` - 1v1 best-of-3 battle\n• Win rewards, track your stats!', inline: false },
+                    { name: '🎲 Gambling & Luck', value: '• `!gamble <amount>` - Up to 10x jackpot!\n• `!blackjack <bet>` - Classic card game\n• `!roulette <bet> <color>` - Spin to win\n• `!gamblegift` - Mystery gift gambling', inline: false },
+                    { name: '🏦 Team Events', value: '• `!heist` - Start a bank heist (30s to join)\n• `!lottery` - Winner takes all!\n• `!buildsnowman` - Collaborative building\n• `!reindeer` - Racing competition', inline: false },
+                    { name: '🧠 Knowledge & Skill', value: '• `!trivia` - Answer winter questions\n• `!catch` - Catch avalanche snowflakes\n• Automatic events spawn randomly!', inline: false },
+                    { name: '🎄 Seasonal Activities', value: '• `!advent` - Daily December rewards\n• `!hotchocolate` - Brew drinks\n• `!gingerbread` - Build & compete\n• `!workshop` - Complete quests', inline: false }
+                )
+                .setFooter({ text: 'Try them all and find your favorite!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_menu')
+                        .setLabel('⬅️ Back to Menu')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_shop') {
+            const embed = new EmbedBuilder()
+                .setColor('#f39c12')
+                .setTitle('🛒 Shopping & Upgrades Guide')
+                .setDescription('Spend your currency wisely!')
+                .addFields(
+                    { name: '🎭 Roles (8 Snowflake + 10 Cookie Roles)', value: '**Snowflake Roles:** 1,500 - 12,000 ❄️\n• Winter Warrior, Tree Guardian, Snowman Expert\n• Cookie Crusher, Raindeers, and more!\n\n**Cookie Roles:** 600 - 5,000 🍪\n• Gingerbread Baker, Elf Artisan\n• Christmas Champion, Blizzard Legend\n\nUse `!equip <role_id>` to show off!', inline: false },
+                    { name: '⚡ Upgrades', value: '**Combat Upgrades:**\n• Speed Snowball - +10% accuracy (300 ❄️)\n• Heavy Snowball - +20% damage (400 ❄️)\n\n**Economy Upgrades:**\n• Lucky Charm - +15% rewards (250 🍪)\n• Cookie Magnet - +2 🍪 per activity (350 🍪)', inline: false },
+                    { name: '🎨 Decorations', value: 'Customize the community tree!\n• Tree Star, Ornaments, Lights\n• Candy Canes, Bells, Angels\n• 100-600 ❄️ or 🍪', inline: false },
+                    { name: '🛍️ How to Shop', value: '1. Type `!shop` to browse\n2. Click category buttons\n3. Buy with buttons or `!buy <item_id>`\n4. Check purchases: `!inventory`', inline: false }
+                )
+                .setFooter({ text: 'Save up for the roles you want!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_menu')
+                        .setLabel('⬅️ Back to Menu')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_advanced') {
+            const embed = new EmbedBuilder()
+                .setColor('#e74c3c')
+                .setTitle('🎁 Advanced Features & Pro Tips')
+                .setDescription('Master these features to become a Christmas legend!')
+                .addFields(
+                    { name: '⭐ Prestige System', value: 'Reset your progress for permanent bonuses!\n• Cost: 50,000+ ❄️ (increases each prestige)\n• Bonuses: +10% rewards, +5% gamble odds, +100 daily\n• Command: `!prestige info` then `!prestige confirm`\n• Each prestige = ⭐ badge!', inline: false },
+                    { name: '🏦 Bank Heists', value: 'Team up to rob Santa\'s vault!\n1. Someone types `!heist` (entry: 100 ❄️)\n2. Others `!joinheist` within 30 seconds\n3. Success chance increases with participants\n4. Win: Share 500 ❄️ per person!\n5. Fail: Lose entry fee!', inline: false },
+                    { name: '🎟️ Lottery System', value: '1. Start with `!lottery`\n2. Buy tickets: `!buyticket <1-20>`\n3. 50 ❄️ per ticket\n4. Winner drawn after 2 minutes\n5. More tickets = better odds!', inline: false },
+                    { name: '🔨 Crafting System', value: '• Mine materials with `!mine`\n• View recipes: `!craft`\n• Craft gifts with materials\n• 4 rarities: Common → Legendary\n• Check materials: `!materials`', inline: false },
+                    { name: '💡 Pro Tips', value: '• Login daily for streak bonuses!\n• Join events when announced\n• Save cookies for exclusive roles\n• Chat often during weather events\n• Team up for heists and snowman building', inline: false }
+                )
+                .setFooter({ text: 'Master the game and dominate the leaderboard!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_menu')
+                        .setLabel('⬅️ Back to Menu')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'tutorial_menu') {
+            const embed = new EmbedBuilder()
+                .setColor('#00FF7F')
+                .setTitle('🎅 Welcome to the Christmas Bot Tutorial!')
+                .setDescription('Learn how to use the bot and start your festive journey!\n\n**Choose a topic below to learn more:**')
+                .addFields(
+                    { name: '📚 Getting Started', value: 'Learn the basics and how to earn your first rewards!', inline: false },
+                    { name: '💰 Economy & Currency', value: 'Understand snowflakes ❄️ and cookies 🍪', inline: false },
+                    { name: '🎮 Games & Activities', value: 'Discover all the fun games you can play!', inline: false },
+                    { name: '🛒 Shopping & Upgrades', value: 'Learn how to spend your currency wisely!', inline: false },
+                    { name: '🎁 Advanced Features', value: 'Explore heists, lotteries, prestige, and more!', inline: false }
+                )
+                .setFooter({ text: 'Click a button below to explore!' })
+                .setTimestamp();
+            
+            const row1 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_start')
+                        .setLabel('📚 Getting Started')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_economy')
+                        .setLabel('💰 Economy')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_games')
+                        .setLabel('🎮 Games')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            const row2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_shop')
+                        .setLabel('🛒 Shopping')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('tutorial_advanced')
+                        .setLabel('🎁 Advanced')
+                        .setStyle(ButtonStyle.Danger)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row1, row2] });
             return;
         }
         

@@ -11,6 +11,35 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 - Automated events and news broadcasts
 
 ## Recent Changes
+- **November 2, 2025** (Update 4): SUPER ADVANCED Features & Tutorial System
+  - **NEW**: Interactive Tutorial System - `!tutorial` command with 5 comprehensive guides
+    - 📚 Getting Started - First steps and basics
+    - 💰 Economy Guide - Currency system explained
+    - 🎮 Games Guide - All activities and games
+    - 🛒 Shopping Guide - How to spend wisely
+    - 🎁 Advanced Features - Prestige, heists, lotteries
+  - **NEW**: Paginated Help Command - `!cmds` now has 2 pages with button navigation
+  - **NEW**: Super Advanced Gambling Features
+    - `!gamble` - Slots with 10x jackpot potential
+    - `!blackjack` - Classic card game
+    - `!roulette` - Red/black/green wheel
+  - **NEW**: Team-Based Features
+    - `!heist` & `!joinheist` - Cooperative bank heists
+    - `!lottery` & `!buyticket` - Community lottery system
+  - **NEW**: Prestige System - Reset for permanent bonuses
+    - Each prestige gives +10% rewards, +5% gamble odds, +100 daily bonus
+    - Costs 50,000+ snowflakes (increases per prestige)
+  - **NEW**: Admin Abuse Commands (admin-only fun commands)
+    - `!nuke` - Bulk delete messages
+    - `!rain` - Rain currency on everyone
+    - `!steal` - Steal from users
+    - `!freeze` - Freeze/unfreeze user earnings
+    - `!godmode` - Toggle invincibility mode
+    - `!timewarp` - Reset user cooldowns
+    - `!massreward` - Reward all users
+    - `!setbalance` - Set user balance
+    - `!banish` - Reset user progress
+
 - **November 2, 2025** (Update 3): Economy Balance & New Cookie Roles
   - **BALANCED**: All role prices significantly increased (3x) to make them more challenging to obtain
     - Snowflake roles now range from 1,500 to 12,000 ❄️
