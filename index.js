@@ -82,7 +82,25 @@ let gameData = {
         { question: 'In what month does winter start in the Northern Hemisphere?', answer: 'december', reward: 50 },
         { question: 'What is frozen rain called?', answer: 'hail', reward: 50 },
         { question: 'Who is the best snowballer?', answer: 'Tymmeczek', reward: 1000 },
-    ]
+    ],
+    hotChocolateRecipes: [
+        { id: 'classic', name: '☕ Classic Hot Chocolate', ingredients: { milk: 1, cocoa: 1 }, reward: 50, cookieReward: 10 },
+        { id: 'peppermint', name: '🍬 Peppermint Hot Chocolate', ingredients: { milk: 1, cocoa: 1, peppermint: 1 }, reward: 100, cookieReward: 20 },
+        { id: 'marshmallow', name: '🍡 Marshmallow Delight', ingredients: { milk: 1, cocoa: 1, marshmallow: 2 }, reward: 150, cookieReward: 30 },
+        { id: 'deluxe', name: '⭐ Deluxe Hot Chocolate', ingredients: { milk: 2, cocoa: 2, peppermint: 1, marshmallow: 2, whipped_cream: 1 }, reward: 500, cookieReward: 100 },
+    ],
+    workshopQuests: [
+        { id: 'wrap_gifts', name: '🎁 Wrap 5 Gifts', requirement: 5, type: 'wrap', reward: 200, cookies: 50 },
+        { id: 'brew_drinks', name: '☕ Brew 3 Hot Chocolates', requirement: 3, type: 'brew', reward: 150, cookies: 30 },
+        { id: 'build_snowmen', name: '⛄ Build 2 Snowmen', requirement: 2, type: 'snowman', reward: 300, cookies: 75 },
+        { id: 'win_duels', name: '⚔️ Win 3 Duels', requirement: 3, type: 'duel', reward: 400, cookies: 100 },
+        { id: 'spread_cheer', name: '💬 Chat 20 Times', requirement: 20, type: 'chat', reward: 100, cookies: 25 },
+    ],
+    gingerbreadParts: ['walls', 'roof', 'door', 'window', 'candy', 'icing', 'chimney'],
+    adventCalendar: {},
+    hotChocolateShop: {},
+    workshops: {},
+    gingerbreadCompetitions: []
 };
 
 async function ensureDataDir() {
@@ -117,7 +135,11 @@ async function loadData() {
             elfStormTarget: savedData.elfStormTarget || 0,
             snowmanBuilder: savedData.snowmanBuilder || null,
             secretGifter: savedData.secretGifter || null,
-            reindeerRace: savedData.reindeerRace || null
+            reindeerRace: savedData.reindeerRace || null,
+            adventCalendar: savedData.adventCalendar || {},
+            hotChocolateShop: savedData.hotChocolateShop || {},
+            workshops: savedData.workshops || {},
+            gingerbreadCompetitions: savedData.gingerbreadCompetitions || []
         };
         
         console.log('✅ Game data loaded successfully');
@@ -125,8 +147,19 @@ async function loadData() {
         if (error.code === 'ENOENT') {
             console.log('📝 No saved data found, starting fresh');
             await saveData();
+        } else if (error instanceof SyntaxError) {
+            console.error('⚠️ Corrupted save file detected! Creating backup and starting fresh...');
+            try {
+                const backupPath = path.join(DATA_DIR, `gamedata.backup.${Date.now()}.json`);
+                await fs.copyFile(path.join(DATA_DIR, 'gamedata.json'), backupPath);
+                console.log(`📦 Backup created at: ${backupPath}`);
+            } catch (backupError) {
+                console.error('Failed to create backup:', backupError);
+            }
+            await saveData();
         } else {
             console.error('Error loading data:', error);
+            await saveData();
         }
     }
 }
@@ -166,7 +199,14 @@ function getUser(userId) {
             craftedGifts: [],
             reindeerWins: 0,
             equippedAccessory: null,
-            ownedRoles: []
+            ownedRoles: [],
+            hotChocolateIngredients: {},
+            wrappedGifts: 0,
+            brewedDrinks: 0,
+            adventProgress: {},
+            workshopProgress: {},
+            gingerbreadHouses: 0,
+            totalChats: 0
         };
     } else {
         const user = gameData.users[userId];
@@ -179,6 +219,13 @@ function getUser(userId) {
         if (user.equippedAccessory === undefined) user.equippedAccessory = null;
         if (!user.ownedRoles) user.ownedRoles = [];
         if (!user.cooldowns) user.cooldowns = {};
+        if (!user.hotChocolateIngredients) user.hotChocolateIngredients = {};
+        if (user.wrappedGifts === undefined) user.wrappedGifts = 0;
+        if (user.brewedDrinks === undefined) user.brewedDrinks = 0;
+        if (!user.adventProgress) user.adventProgress = {};
+        if (!user.workshopProgress) user.workshopProgress = {};
+        if (user.gingerbreadHouses === undefined) user.gingerbreadHouses = 0;
+        if (user.totalChats === undefined) user.totalChats = 0;
     }
     return gameData.users[userId];
 }
@@ -607,6 +654,7 @@ client.on('messageCreate', async (message) => {
             user.snowflakes += totalSnowflakes;
             user.cookies += cookieReward;
             user.treeContributions++;
+            user.totalChats++;
             user.cooldowns.chat = now;
             
             await updateTree(message.channel, 2);
@@ -635,7 +683,11 @@ client.on('messageCreate', async (message) => {
                     { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory\n`!exchange <cookies>` - Exchange 50 ❄️ for 1 🍪', inline: false },
                     { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
                     { name: '🎭 Accessories', value: '`!equip [role_id]` - Equip a purchased role\n`!unequip` - Remove equipped accessory', inline: false },
-                    { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix', inline: false },
+                    { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix\n`!wrapgift @user` - Wrap a gift for someone', inline: false },
+                    { name: '🎄 NEW: Advent Calendar', value: '`!advent` - Open today\'s advent door (December 1-25)', inline: false },
+                    { name: '☕ NEW: Hot Chocolate Cafe', value: '`!hotchocolate` - View recipes\n`!getingredients` - Gather ingredients\n`!brewrecipe <id>` - Brew hot chocolate', inline: false },
+                    { name: '🎅 NEW: Santa\'s Workshop', value: '`!workshop` - View daily quests\n`!claimquest <id>` - Claim completed quest', inline: false },
+                    { name: '🏠 NEW: Gingerbread Competition', value: '`!gingerbread` - Start competition\n`!buildpart <part>` - Add a part to your house', inline: false },
                     { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
                     { name: '🎅 Secret Gifters', value: '`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift\n`!guessgifter @user` - Guess who sent gift', inline: false },
                     { name: '⛄ Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false },
@@ -1783,6 +1835,304 @@ client.on('messageCreate', async (message) => {
             await message.reply({ embeds: [embed] });
         }
         
+        else if (command === 'advent') {
+            const today = new Date();
+            const day = today.getDate();
+            const month = today.getMonth() + 1;
+            
+            if (month !== 12 || day > 25) {
+                return message.reply('🎄 The Advent Calendar is only available in December (days 1-25)!');
+            }
+            
+            if (user.adventProgress[day]) {
+                return message.reply(`✅ You already opened today's door (Day ${day})!`);
+            }
+            
+            const rewards = [
+                { day: 1, snowflakes: 100, cookies: 25, special: null },
+                { day: 5, snowflakes: 200, cookies: 50, special: 'Speed Snowball upgrade!' },
+                { day: 10, snowflakes: 300, cookies: 75, special: 'Common Gift!' },
+                { day: 15, snowflakes: 400, cookies: 100, special: 'Rare Gift!' },
+                { day: 20, snowflakes: 500, cookies: 150, special: 'Epic Gift!' },
+                { day: 25, snowflakes: 1000, cookies: 500, special: 'Legendary Gift + Mystery Role!' }
+            ];
+            
+            const reward = rewards.find(r => r.day === day) || { day, snowflakes: 150, cookies: 35, special: null };
+            
+            user.snowflakes += reward.snowflakes;
+            user.cookies += reward.cookies;
+            user.adventProgress[day] = true;
+            
+            if (reward.special) {
+                if (reward.special.includes('Gift')) {
+                    const giftType = reward.special.toLowerCase().includes('legendary') ? 'legendary_gift' :
+                                   reward.special.toLowerCase().includes('epic') ? 'epic_gift' :
+                                   reward.special.toLowerCase().includes('rare') ? 'rare_gift' : 'common_gift';
+                    user.gifts.push({ type: giftType, timestamp: Date.now() });
+                }
+                if (reward.special.includes('upgrade')) {
+                    if (!user.upgrades.includes('snowball_speed')) {
+                        user.upgrades.push('snowball_speed');
+                    }
+                }
+            }
+            
+            await saveData();
+            
+            let replyMsg = `🎄 **Day ${day} of Advent!**\n\nYou received:\n• ${reward.snowflakes} ❄️\n• ${reward.cookies} 🍪`;
+            if (reward.special) {
+                replyMsg += `\n• **BONUS:** ${reward.special}`;
+            }
+            await message.reply(replyMsg);
+        }
+        
+        else if (command === 'hotchocolate' || command === 'brew') {
+            const embed = new EmbedBuilder()
+                .setColor('#8B4513')
+                .setTitle('☕ Hot Chocolate Cafe')
+                .setDescription('Brew delicious hot chocolate recipes!\n\n**Your Ingredients:**\n' + 
+                    (Object.keys(user.hotChocolateIngredients).length > 0 
+                        ? Object.entries(user.hotChocolateIngredients).map(([ing, amt]) => `${ing}: ${amt}`).join('\n')
+                        : 'None - use !getingredients to collect some!'))
+                .addFields(
+                    { name: 'Available Recipes', value: '`!brew <recipe_id>` to make one!' }
+                )
+                .setTimestamp();
+            
+            gameData.hotChocolateRecipes.forEach(recipe => {
+                const ingredients = Object.entries(recipe.ingredients).map(([ing, amt]) => `${ing}: ${amt}`).join(', ');
+                embed.addFields({ 
+                    name: `${recipe.name} (ID: ${recipe.id})`, 
+                    value: `Ingredients: ${ingredients}\nReward: ${recipe.reward} ❄️, ${recipe.cookieReward} 🍪`,
+                    inline: false 
+                });
+            });
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'getingredients') {
+            const cooldownTime = 300000;
+            const now = Date.now();
+            
+            if (user.cooldowns.getingredients && now - user.cooldowns.getingredients < cooldownTime) {
+                const timeLeft = cooldownTime - (now - user.cooldowns.getingredients);
+                const minutesLeft = Math.ceil(timeLeft / 60000);
+                return message.reply(`⏰ Ingredient gathering cooldown! Wait ${minutesLeft} minutes.`);
+            }
+            
+            const ingredients = ['milk', 'cocoa', 'peppermint', 'marshmallow', 'whipped_cream'];
+            const randomIng = ingredients[Math.floor(Math.random() * ingredients.length)];
+            const amount = Math.floor(Math.random() * 3) + 1;
+            
+            user.hotChocolateIngredients[randomIng] = (user.hotChocolateIngredients[randomIng] || 0) + amount;
+            user.cooldowns.getingredients = now;
+            await saveData();
+            
+            await message.reply(`☕ You gathered **${amount} ${randomIng}**!`);
+        }
+        
+        else if (command === 'brewrecipe') {
+            const recipeId = args[0];
+            const recipe = gameData.hotChocolateRecipes.find(r => r.id === recipeId);
+            
+            if (!recipe) {
+                return message.reply('❌ Recipe not found! Use `!hotchocolate` to see all recipes.');
+            }
+            
+            for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+                if (!user.hotChocolateIngredients[ingredient] || user.hotChocolateIngredients[ingredient] < amount) {
+                    return message.reply(`❌ You don't have enough ${ingredient}! You need ${amount} but have ${user.hotChocolateIngredients[ingredient] || 0}.`);
+                }
+            }
+            
+            for (const [ingredient, amount] of Object.entries(recipe.ingredients)) {
+                user.hotChocolateIngredients[ingredient] -= amount;
+            }
+            
+            user.snowflakes += recipe.reward;
+            user.cookies += recipe.cookieReward;
+            user.brewedDrinks++;
+            await saveData();
+            
+            await message.reply(`☕ You brewed **${recipe.name}**! Earned ${recipe.reward} ❄️ and ${recipe.cookieReward} 🍪!`);
+        }
+        
+        else if (command === 'wrapgift') {
+            const target = message.mentions.users.first();
+            if (!target) return message.reply('❌ Please mention someone to wrap a gift for!');
+            if (target.id === message.author.id) return message.reply('❌ You cannot wrap gifts for yourself!');
+            
+            const cost = 50;
+            if (user.snowflakes < cost) {
+                return message.reply(`❌ You need ${cost} ❄️ to wrap a gift!`);
+            }
+            
+            user.snowflakes -= cost;
+            user.wrappedGifts++;
+            
+            const targetUser = getUser(target.id);
+            const giftValue = Math.floor(Math.random() * 100) + 75;
+            targetUser.snowflakes += giftValue;
+            targetUser.cookies += 25;
+            
+            await saveData();
+            
+            await message.reply(`🎁 You wrapped a beautiful gift for ${target.username}! They received ${giftValue} ❄️ and 25 🍪!`);
+        }
+        
+        else if (command === 'workshop') {
+            const embed = new EmbedBuilder()
+                .setColor('#C41E3A')
+                .setTitle('🎅 Santa\'s Workshop Quests')
+                .setDescription('Complete daily quests for bonus rewards!\n\n**Your Progress:**')
+                .setTimestamp();
+            
+            gameData.workshopQuests.forEach(quest => {
+                let progress = 0;
+                if (quest.type === 'wrap') progress = user.wrappedGifts || 0;
+                else if (quest.type === 'brew') progress = user.brewedDrinks || 0;
+                else if (quest.type === 'snowman') progress = user.gingerbreadHouses || 0;
+                else if (quest.type === 'duel') progress = user.snowballStats.wins || 0;
+                else if (quest.type === 'chat') progress = user.totalChats || 0;
+                
+                const completed = progress >= quest.requirement;
+                const claimed = user.workshopProgress[quest.id];
+                
+                let status = completed ? (claimed ? '✅ Completed & Claimed' : '🎁 Ready to Claim!') : `📊 ${progress}/${quest.requirement}`;
+                
+                embed.addFields({ 
+                    name: `${quest.name}`, 
+                    value: `${status}\nReward: ${quest.reward} ❄️, ${quest.cookies} 🍪\n${completed && !claimed ? '**Use `!claimquest ' + quest.id + '` to claim!**' : ''}`,
+                    inline: false 
+                });
+            });
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'claimquest') {
+            const questId = args[0];
+            const quest = gameData.workshopQuests.find(q => q.id === questId);
+            
+            if (!quest) {
+                return message.reply('❌ Quest not found! Use `!workshop` to see all quests.');
+            }
+            
+            if (user.workshopProgress[questId]) {
+                return message.reply('❌ You already claimed this quest reward!');
+            }
+            
+            let progress = 0;
+            if (quest.type === 'wrap') progress = user.wrappedGifts || 0;
+            else if (quest.type === 'brew') progress = user.brewedDrinks || 0;
+            else if (quest.type === 'snowman') progress = user.gingerbreadHouses || 0;
+            else if (quest.type === 'duel') progress = user.snowballStats.wins || 0;
+            else if (quest.type === 'chat') progress = user.totalChats || 0;
+            
+            if (progress < quest.requirement) {
+                return message.reply(`❌ Quest not completed yet! Progress: ${progress}/${quest.requirement}`);
+            }
+            
+            user.snowflakes += quest.reward;
+            user.cookies += quest.cookies;
+            user.workshopProgress[questId] = true;
+            await saveData();
+            
+            await message.reply(`🎁 Quest completed! You earned ${quest.reward} ❄️ and ${quest.cookies} 🍪!`);
+        }
+        
+        else if (command === 'gingerbread') {
+            if (gameData.gingerbreadCompetitions.some(c => c.active)) {
+                return message.reply('❌ A gingerbread competition is already in progress!');
+            }
+            
+            gameData.gingerbreadCompetitions.push({
+                active: true,
+                starter: message.author.id,
+                participants: {},
+                startTime: Date.now(),
+                duration: 120000
+            });
+            
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#D2691E')
+                .setTitle('🏠 Gingerbread House Competition!')
+                .setDescription(`${message.author.username} started a gingerbread house building competition!\n\nCollect parts to build your house! Each part costs 20 ❄️.\n\n**Parts needed:**\n${gameData.gingerbreadParts.map(p => `❌ ${p}`).join('\n')}\n\nCompetition ends in 2 minutes! Use \`!buildpart <part_name>\` to add parts!`)
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+            
+            setTimeout(async () => {
+                const competition = gameData.gingerbreadCompetitions.find(c => c.active);
+                if (competition) {
+                    competition.active = false;
+                    
+                    let winner = null;
+                    let maxParts = 0;
+                    
+                    for (const [userId, parts] of Object.entries(competition.participants)) {
+                        if (parts.length > maxParts) {
+                            maxParts = parts.length;
+                            winner = userId;
+                        }
+                    }
+                    
+                    if (winner) {
+                        const winnerUser = getUser(winner);
+                        winnerUser.snowflakes += 500;
+                        winnerUser.cookies += 200;
+                        winnerUser.gingerbreadHouses++;
+                        await saveData();
+                        
+                        const embed = new EmbedBuilder()
+                            .setColor('#FFD700')
+                            .setTitle('🏆 Gingerbread Competition Complete!')
+                            .setDescription(`**Winner:** <@${winner}> with ${maxParts} parts!\n\n**Prize:** 500 ❄️ and 200 🍪!`)
+                            .setTimestamp();
+                        
+                        const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                        if (channel) {
+                            await channel.send({ embeds: [embed] });
+                        }
+                    }
+                }
+            }, 120000);
+        }
+        
+        else if (command === 'buildpart') {
+            const competition = gameData.gingerbreadCompetitions.find(c => c.active);
+            if (!competition) {
+                return message.reply('❌ No active gingerbread competition!');
+            }
+            
+            const partName = args[0]?.toLowerCase();
+            if (!gameData.gingerbreadParts.includes(partName)) {
+                return message.reply(`❌ Invalid part! Choose from: ${gameData.gingerbreadParts.join(', ')}`);
+            }
+            
+            const cost = 20;
+            if (user.snowflakes < cost) {
+                return message.reply(`❌ You need ${cost} ❄️ to add a part!`);
+            }
+            
+            if (!competition.participants[message.author.id]) {
+                competition.participants[message.author.id] = [];
+            }
+            
+            if (competition.participants[message.author.id].includes(partName)) {
+                return message.reply('❌ You already added this part!');
+            }
+            
+            user.snowflakes -= cost;
+            competition.participants[message.author.id].push(partName);
+            await saveData();
+            
+            await message.reply(`🏠 You added a **${partName}** to your gingerbread house! (${competition.participants[message.author.id].length}/${gameData.gingerbreadParts.length} parts)`);
+        }
+        
     } catch (error) {
         console.error('Error handling command:', error);
         await message.reply('❌ An error occurred while processing your command.').catch(() => {});
@@ -2237,30 +2587,50 @@ client.on('interactionCreate', async (interaction) => {
                 resultText = `**Round ${duel.currentRound}: ${winnerUser.username} wins!**\n<@${duel.challenger}>: ${challengerMove} vs <@${duel.opponent}>: ${opponentMove}`;
             }
             
-            if (challengerScore >= 2 || opponentScore >= 2) {
-                const finalWinnerId = challengerScore >= 2 ? duel.challenger : duel.opponent;
-                const finalLoserId = challengerScore >= 2 ? duel.opponent : duel.challenger;
-                
-                const winner = getUser(finalWinnerId);
-                const loser = getUser(finalLoserId);
-                
-                winner.snowflakes += duel.bet;
-                loser.snowflakes -= duel.bet;
-                winner.snowballStats.wins++;
-                loser.snowballStats.losses++;
-                
-                delete gameData.activeDuels[duel.challenger];
-                delete gameData.activeDuels[duel.opponent];
-                await saveData();
-                
-                const finalWinnerUser = await client.users.fetch(finalWinnerId);
-                const embed = new EmbedBuilder()
-                    .setColor('#FFD700')
-                    .setTitle('🏆 DUEL COMPLETE!')
-                    .setDescription(`${resultText}\n\n**WINNER: ${finalWinnerUser.username}!**\n\n📊 **Final Score:** ${challengerScore} - ${opponentScore}\n💰 **Prize:** ${duel.bet} ❄️`)
-                    .setTimestamp();
-                
-                await interaction.update({ embeds: [embed], components: [] });
+            if (challengerScore >= 2 || opponentScore >= 2 || duel.currentRound >= 3) {
+                if (challengerScore === opponentScore) {
+                    const challenger = getUser(duel.challenger);
+                    const opponent = getUser(duel.opponent);
+                    challenger.snowflakes += duel.bet;
+                    opponent.snowflakes += duel.bet;
+                    
+                    delete gameData.activeDuels[duel.challenger];
+                    delete gameData.activeDuels[duel.opponent];
+                    await saveData();
+                    
+                    const embed = new EmbedBuilder()
+                        .setColor('#FFAA00')
+                        .setTitle('🤝 DUEL TIED!')
+                        .setDescription(`${resultText}\n\n**IT'S A DRAW!**\n\n📊 **Final Score:** ${challengerScore} - ${opponentScore}\n💰 **Bets Returned:** ${duel.bet} ❄️ each`)
+                        .setFooter({ text: 'Both warriors fought with honor!' })
+                        .setTimestamp();
+                    
+                    await interaction.update({ embeds: [embed], components: [] });
+                } else {
+                    const finalWinnerId = challengerScore >= 2 ? duel.challenger : duel.opponent;
+                    const finalLoserId = challengerScore >= 2 ? duel.opponent : duel.challenger;
+                    
+                    const winner = getUser(finalWinnerId);
+                    const loser = getUser(finalLoserId);
+                    
+                    winner.snowflakes += duel.bet * 2;
+                    loser.snowflakes = Math.max(0, loser.snowflakes);
+                    winner.snowballStats.wins++;
+                    loser.snowballStats.losses++;
+                    
+                    delete gameData.activeDuels[duel.challenger];
+                    delete gameData.activeDuels[duel.opponent];
+                    await saveData();
+                    
+                    const finalWinnerUser = await client.users.fetch(finalWinnerId);
+                    const embed = new EmbedBuilder()
+                        .setColor('#FFD700')
+                        .setTitle('🏆 DUEL COMPLETE!')
+                        .setDescription(`${resultText}\n\n**WINNER: ${finalWinnerUser.username}!**\n\n📊 **Final Score:** ${challengerScore} - ${opponentScore}\n💰 **Prize:** ${duel.bet * 2} ❄️`)
+                        .setTimestamp();
+                    
+                    await interaction.update({ embeds: [embed], components: [] });
+                }
             } else {
                 duel.currentRound++;
                 duel.moves = {};
