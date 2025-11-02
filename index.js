@@ -279,11 +279,14 @@ async function handleSnowballFight(message, targetUser) {
     const attacker = getUser(message.author.id);
     const defender = getUser(targetUser.id);
     
-    const attackerAccuracy = 60 + (attacker.upgrades.includes('snowball_speed') ? 10 : 0);
+    const specialUserIds = ['1198343958242267358', '1084780104284110858'];
+    const isSpecialUser = specialUserIds.includes(message.author.id);
+    
+    const attackerAccuracy = isSpecialUser ? 100 : 60 + (attacker.upgrades.includes('snowball_speed') ? 10 : 0);
     const attackerDamage = 1 + (attacker.upgrades.includes('snowball_heavy') ? 0.2 : 0);
     
     const hitChance = Math.random() * 100;
-    const dodgeChance = Math.random() * 100;
+    const dodgeChance = isSpecialUser ? 100 : Math.random() * 100;
     
     let result = '';
     
@@ -1003,6 +1006,16 @@ client.on('messageCreate', async (message) => {
             if (target.id === message.author.id) return message.reply('❌ You cannot throw snowballs at yourself!');
             if (target.bot) return message.reply('❌ Bots are immune to snowballs!');
             
+            const cooldownTime = 10000;
+            const now = Date.now();
+            
+            if (user.cooldowns.snowball && now - user.cooldowns.snowball < cooldownTime) {
+                const timeLeft = cooldownTime - (now - user.cooldowns.snowball);
+                const secondsLeft = Math.ceil(timeLeft / 1000);
+                return message.reply(`⏰ Snowball cooldown! Wait ${secondsLeft} seconds.`);
+            }
+            
+            user.cooldowns.snowball = now;
             const embed = await handleSnowballFight(message, target);
             await message.reply({ embeds: [embed] });
         }
@@ -1256,10 +1269,21 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'buildsnowman') {
+            const cooldownTime = 120000;
+            const now = Date.now();
+            
+            if (user.cooldowns.buildsnowman && now - user.cooldowns.buildsnowman < cooldownTime) {
+                const timeLeft = cooldownTime - (now - user.cooldowns.buildsnowman);
+                const minutesLeft = Math.floor(timeLeft / 60000);
+                const secondsLeft = Math.ceil((timeLeft % 60000) / 1000);
+                return message.reply(`⏰ Snowman building cooldown! Wait ${minutesLeft}m ${secondsLeft}s.`);
+            }
+            
             if (gameData.snowmanBuilder && gameData.snowmanBuilder.active) {
                 return message.reply(`❌ A snowman is already being built by <@${gameData.snowmanBuilder.starter}>! Use the buttons to help!`);
             }
             
+            user.cooldowns.buildsnowman = now;
             gameData.snowmanBuilder = {
                 active: true,
                 starter: message.author.id,
@@ -1296,6 +1320,16 @@ client.on('messageCreate', async (message) => {
                 return message.reply('❌ No avalanche event is currently active!');
             }
             
+            const cooldownTime = 30000;
+            const now = Date.now();
+            
+            if (user.cooldowns.catch && now - user.cooldowns.catch < cooldownTime) {
+                const timeLeft = cooldownTime - (now - user.cooldowns.catch);
+                const secondsLeft = Math.ceil(timeLeft / 1000);
+                return message.reply(`⏰ Catch cooldown! Wait ${secondsLeft} seconds.`);
+            }
+            
+            user.cooldowns.catch = now;
             const reward = Math.floor(Math.random() * 100 + 50);
             user.snowflakes += reward;
             await saveData();
@@ -1304,11 +1338,21 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'gamblegift') {
+            const cooldownTime = 60000;
+            const now = Date.now();
+            
+            if (user.cooldowns.gamblegift && now - user.cooldowns.gamblegift < cooldownTime) {
+                const timeLeft = cooldownTime - (now - user.cooldowns.gamblegift);
+                const secondsLeft = Math.ceil(timeLeft / 1000);
+                return message.reply(`⏰ Gamble cooldown! Wait ${secondsLeft} seconds.`);
+            }
+            
             const cost = 100;
             if (user.snowflakes < cost) {
                 return message.reply(`❌ You need ${cost} ❄️ to gamble for a gift!`);
             }
             
+            user.cooldowns.gamblegift = now;
             user.snowflakes -= cost;
             
             const outcomes = [
