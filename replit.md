@@ -13,6 +13,15 @@ A comprehensive Christmas event Discord bot featuring 16 major interactive syste
 - Ready to run with Discord token
 
 ## Recent Changes
+- **November 2, 2025**: Command Cooldowns & Special Snowball Mechanics
+  - **NEW**: Cooldowns added to prevent command spam
+    - `!catch` - 30 second cooldown
+    - `!snowball` - 10 second cooldown
+    - `!gamblegift` - 60 second cooldown
+    - `!buildsnowman` - 2 minute cooldown
+  - **NEW**: Special snowball feature - Users with IDs 1198343958242267358 and 1084780104284110858 have 100% hit rate
+  - **IMPROVED**: All cooldowns display remaining time in user-friendly format
+
 - **October 31, 2025** (Evening - Update 2): Admin Tools & Chat Rewards
   - **NEW**: Admin Commands - Give currencies and spawn events manually
     - `!givesnowflakes @user <amount>` - Give snowflakes to any user
