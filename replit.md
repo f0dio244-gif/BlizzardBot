@@ -10,6 +10,31 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 - Multiple currency types for varied gameplay
 - Automated events and news broadcasts
 
+## Recent Changes
+- **November 2, 2025** (Update 3): Economy Balance & New Cookie Roles
+  - **BALANCED**: All role prices significantly increased (3x) to make them more challenging to obtain
+    - Snowflake roles now range from 1,500 to 12,000 ❄️
+    - Cookie roles now range from 600 to 5,000 🍪
+  - **NEW**: 8 additional cookie-based roles added to the shop:
+    - 🧁 Gingerbread Baker (600 🍪)
+    - 🎨 Elf Artisan (1,000 🍪)
+    - 🔔 Jingle Bell Champion (1,500 🍪)
+    - 🌙 North Star Navigator (1,800 🍪)
+    - 🎭 Carol Conductor (2,000 🍪)
+    - 👑 Winter Royalty (2,500 🍪)
+    - ⚡ Blizzard Legend (3,000 🍪)
+    - 🏆 Christmas Champion (5,000 🍪)
+  - **IMPROVED**: Cookie economy now has more value and variety with 10 total cookie-based roles
+
+- **November 2, 2025** (Update 2): MAJOR Feature Expansion & Bug Fixes
+  - **FIXED**: Duel tie-handling bug - games ending in ties now properly return bets to both players
+  - **FIXED**: Better error handling for corrupted JSON - automatic backup creation before reset
+  - **NEW**: Christmas Advent Calendar, Hot Chocolate Brewing, Gift Wrapping Service, Santa's Workshop Quests, Gingerbread House Competition
+
+- **November 2, 2025** (Update 1): Command Cooldowns & Special Snowball Mechanics
+  - **NEW**: Cooldowns added to prevent command spam (30s-2min depending on command)
+  - **NEW**: Special snowball feature - Specific user IDs have 100% hit rate
+
 ## System Architecture
 
 ### UI/UX Decisions
