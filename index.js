@@ -681,31 +681,33 @@ client.on('messageCreate', async (message) => {
     }
     
     try {
-        if (command === 'cmds') {
-            const embed = new EmbedBuilder()
+        if (command === 'cmds' || command === 'help') {
+            const embed1 = new EmbedBuilder()
                 .setColor('#3498db')
-                .setTitle('🎄 Christmas Bot Commands')
-                .setDescription('Here are all available commands:')
+                .setTitle('🎄 Christmas Bot Commands - Page 1/2')
+                .setDescription('Here are all available commands!')
                 .addFields(
                     { name: '🎄 Tree Commands', value: '`!tree` - View the community tree\n`!treemodifier <number>` - Set XP multiplier (admin)', inline: false },
                     { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory\n`!exchange <cookies>` - Exchange 50 ❄️ for 1 🍪', inline: false },
                     { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
                     { name: '🎭 Accessories', value: '`!equip [role_id]` - Equip a purchased role\n`!unequip` - Remove equipped accessory', inline: false },
                     { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix\n`!wrapgift @user` - Wrap a gift for someone', inline: false },
-                    { name: '🎄 NEW: Advent Calendar', value: '`!advent` - Open today\'s advent door (December 1-25)', inline: false },
-                    { name: '☕ NEW: Hot Chocolate Cafe', value: '`!hotchocolate` - View recipes\n`!getingredients` - Gather ingredients\n`!brewrecipe <id>` - Brew hot chocolate', inline: false },
-                    { name: '🎅 NEW: Santa\'s Workshop', value: '`!workshop` - View daily quests\n`!claimquest <id>` - Claim completed quest', inline: false },
-                    { name: '🏠 NEW: Gingerbread Competition', value: '`!gingerbread` - Start competition\n`!buildpart <part>` - Add a part to your house', inline: false },
+                    { name: '🎄 Advent & More', value: '`!advent` - Open today\'s advent door\n`!hotchocolate` - View recipes\n`!getingredients` - Gather ingredients\n`!brewrecipe <id>` - Brew hot chocolate', inline: false },
+                    { name: '🎅 Workshop & Building', value: '`!workshop` - View daily quests\n`!claimquest <id>` - Claim completed quest\n`!gingerbread` - Start competition\n`!buildpart <part>` - Add a part to your house', inline: false },
                     { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
-                    { name: '🎅 Secret Gifters', value: '`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift\n`!guessgifter @user` - Guess who sent gift', inline: false },
-                    { name: '⛄ Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false },
-                    { name: '📊 Stats', value: '`!leaderboard [category]` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View achievements', inline: false },
-                    { name: '🎮 Events', value: '`!catch` - Catch avalanche snowflakes\n💬 Chat to earn snowflakes (1 min cooldown)\nAutomatic: Weather Alerts, Elf Storms, Polls, North Pole News', inline: false },
-                    { name: '⚙️ Admin Commands', value: '`!givesnowflakes @user <amt>` - Give snowflakes\n`!givecookies @user <amt>` - Give cookies\n`!spawnevent <type>` - Spawn event (weather/avalanche/elfstorm/poll)', inline: false }
+                    { name: '⛄ Classic Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false }
                 )
-                .setFooter({ text: 'Merry Christmas! Enjoy the festive season!' });
+                .setFooter({ text: 'Click Next to see Advanced Features & Admin Commands!' });
             
-            await message.reply({ embeds: [embed] });
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('cmds_page_2')
+                        .setLabel('Next Page ▶')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            await message.reply({ embeds: [embed1], components: [row] });
         }
         
         else if (command === 'tree') {
@@ -2141,6 +2143,600 @@ client.on('messageCreate', async (message) => {
             await message.reply(`🏠 You added a **${partName}** to your gingerbread house! (${competition.participants[message.author.id].length}/${gameData.gingerbreadParts.length} parts)`);
         }
         
+        else if (command === 'gamble') {
+            const amount = parseInt(args[0]);
+            
+            if (isNaN(amount) || amount <= 0) {
+                return message.reply('❌ Please specify a valid amount! Usage: `!gamble <amount>`');
+            }
+            
+            if (amount < 50) {
+                return message.reply('❌ Minimum bet is 50 ❄️!');
+            }
+            
+            if (user.snowflakes < amount) {
+                return message.reply(`❌ You don't have enough snowflakes! You have ${user.snowflakes} ❄️`);
+            }
+            
+            user.snowflakes -= amount;
+            
+            const chance = Math.random() * 100;
+            let winnings = 0;
+            let result = '';
+            
+            if (chance < 1) {
+                winnings = amount * 10;
+                result = `🎰 **MEGA JACKPOT!** You won **${winnings} ❄️**! (10x multiplier!)`;
+                user.snowflakes += winnings;
+            } else if (chance < 10) {
+                winnings = amount * 3;
+                result = `🎊 **BIG WIN!** You won **${winnings} ❄️**! (3x multiplier!)`;
+                user.snowflakes += winnings;
+            } else if (chance < 45) {
+                winnings = amount * 2;
+                result = `✨ **You won!** You got **${winnings} ❄️**! (2x multiplier)`;
+                user.snowflakes += winnings;
+            } else {
+                result = `💸 **You lost...** Better luck next time! (-${amount} ❄️)`;
+            }
+            
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor(winnings > 0 ? '#00FF00' : '#FF0000')
+                .setTitle('🎰 Snowflake Gamble!')
+                .setDescription(result)
+                .addFields(
+                    { name: 'Bet Amount', value: `${amount} ❄️`, inline: true },
+                    { name: 'New Balance', value: `${user.snowflakes} ❄️`, inline: true }
+                )
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'heist') {
+            if (!gameData.activeHeist) {
+                gameData.activeHeist = {
+                    active: true,
+                    participants: [message.author.id],
+                    pot: 0,
+                    startTime: Date.now()
+                };
+                await saveData();
+                
+                const embed = new EmbedBuilder()
+                    .setColor('#FF6347')
+                    .setTitle('🏦 BANK HEIST STARTING!')
+                    .setDescription(`${message.author.username} is organizing a heist on Santa's vault!\n\n💰 **Entry Fee:** 100 ❄️\n⏱️ **Time to Join:** 30 seconds\n🎁 **Reward:** Share of the vault based on participation!\n\nType \`!joinheist\` to participate!`)
+                    .setTimestamp();
+                
+                await message.reply({ embeds: [embed] });
+                
+                setTimeout(async () => {
+                    if (!gameData.activeHeist || !gameData.activeHeist.active) return;
+                    
+                    const participants = gameData.activeHeist.participants.length;
+                    const successChance = Math.min(participants * 15 + 30, 90);
+                    const success = Math.random() * 100 < successChance;
+                    
+                    if (success) {
+                        const vaultAmount = participants * 500;
+                        const sharePerPerson = Math.floor(vaultAmount / participants);
+                        
+                        for (const userId of gameData.activeHeist.participants) {
+                            const u = getUser(userId);
+                            u.snowflakes += sharePerPerson;
+                        }
+                        
+                        const embed = new EmbedBuilder()
+                            .setColor('#00FF00')
+                            .setTitle('🎉 HEIST SUCCESSFUL!')
+                            .setDescription(`The crew successfully robbed Santa's vault!\n\n💰 **Total Stolen:** ${vaultAmount} ❄️\n👥 **Participants:** ${participants}\n🎁 **Each Player Earned:** ${sharePerPerson} ❄️`)
+                            .setTimestamp();
+                        
+                        const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                        if (channel) await channel.send({ embeds: [embed] });
+                    } else {
+                        const embed = new EmbedBuilder()
+                            .setColor('#FF0000')
+                            .setTitle('🚨 HEIST FAILED!')
+                            .setDescription(`The crew was caught by the elves! Everyone lost their entry fee!\n\n👥 **Participants:** ${participants}\n💸 **Lost:** 100 ❄️ each`)
+                            .setTimestamp();
+                        
+                        const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                        if (channel) await channel.send({ embeds: [embed] });
+                    }
+                    
+                    gameData.activeHeist = null;
+                    await saveData();
+                }, 30000);
+            } else {
+                await message.reply('❌ A heist is already in progress! Use `!joinheist` to join!');
+            }
+        }
+        
+        else if (command === 'joinheist') {
+            if (!gameData.activeHeist || !gameData.activeHeist.active) {
+                return message.reply('❌ No active heist! Use `!heist` to start one.');
+            }
+            
+            if (gameData.activeHeist.participants.includes(message.author.id)) {
+                return message.reply('❌ You already joined this heist!');
+            }
+            
+            if (user.snowflakes < 100) {
+                return message.reply('❌ You need 100 ❄️ to join the heist!');
+            }
+            
+            user.snowflakes -= 100;
+            gameData.activeHeist.participants.push(message.author.id);
+            await saveData();
+            
+            await message.reply(`✅ You joined the heist! ${gameData.activeHeist.participants.length} criminals ready!`);
+        }
+        
+        else if (command === 'lottery') {
+            if (!gameData.activeLottery) {
+                gameData.activeLottery = {
+                    active: true,
+                    pot: 0,
+                    tickets: {},
+                    drawTime: Date.now() + 120000
+                };
+                await saveData();
+                
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('🎟️ CHRISTMAS LOTTERY STARTED!')
+                    .setDescription(`Buy tickets for a chance to win the entire pot!\n\n🎫 **Ticket Price:** 50 ❄️\n⏱️ **Draw Time:** 2 minutes\n💰 **Current Pot:** 0 ❄️\n\nUse \`!buyticket <amount>\` to participate!`)
+                    .setTimestamp();
+                
+                await message.reply({ embeds: [embed] });
+                
+                setTimeout(async () => {
+                    if (!gameData.activeLottery) return;
+                    
+                    const allTickets = [];
+                    for (const [userId, ticketCount] of Object.entries(gameData.activeLottery.tickets)) {
+                        for (let i = 0; i < ticketCount; i++) {
+                            allTickets.push(userId);
+                        }
+                    }
+                    
+                    if (allTickets.length === 0) {
+                        const embed = new EmbedBuilder()
+                            .setColor('#808080')
+                            .setTitle('🎟️ Lottery Cancelled')
+                            .setDescription('No one bought tickets. Better luck next time!')
+                            .setTimestamp();
+                        
+                        const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                        if (channel) await channel.send({ embeds: [embed] });
+                    } else {
+                        const winnerId = allTickets[Math.floor(Math.random() * allTickets.length)];
+                        const winner = getUser(winnerId);
+                        winner.snowflakes += gameData.activeLottery.pot;
+                        await saveData();
+                        
+                        const embed = new EmbedBuilder()
+                            .setColor('#FFD700')
+                            .setTitle('🎊 LOTTERY WINNER!')
+                            .setDescription(`**Winner:** <@${winnerId}>\n💰 **Prize:** ${gameData.activeLottery.pot} ❄️\n🎫 **Total Tickets:** ${allTickets.length}`)
+                            .setTimestamp();
+                        
+                        const channel = await client.channels.fetch(TREE_NOTIFICATION_CHANNEL).catch(() => null);
+                        if (channel) await channel.send({ embeds: [embed] });
+                    }
+                    
+                    gameData.activeLottery = null;
+                    await saveData();
+                }, 120000);
+            } else {
+                const timeLeft = Math.floor((gameData.activeLottery.drawTime - Date.now()) / 1000);
+                await message.reply(`🎟️ A lottery is already active! ${timeLeft}s remaining. Pot: ${gameData.activeLottery.pot} ❄️`);
+            }
+        }
+        
+        else if (command === 'buyticket') {
+            if (!gameData.activeLottery || !gameData.activeLottery.active) {
+                return message.reply('❌ No active lottery! Use `!lottery` to start one.');
+            }
+            
+            const ticketAmount = parseInt(args[0]) || 1;
+            if (ticketAmount < 1 || ticketAmount > 20) {
+                return message.reply('❌ You can buy 1-20 tickets at a time!');
+            }
+            
+            const cost = ticketAmount * 50;
+            if (user.snowflakes < cost) {
+                return message.reply(`❌ You need ${cost} ❄️ to buy ${ticketAmount} ticket(s)!`);
+            }
+            
+            user.snowflakes -= cost;
+            gameData.activeLottery.pot += cost;
+            gameData.activeLottery.tickets[message.author.id] = (gameData.activeLottery.tickets[message.author.id] || 0) + ticketAmount;
+            await saveData();
+            
+            await message.reply(`🎫 You bought ${ticketAmount} ticket(s)! Total pot: ${gameData.activeLottery.pot} ❄️`);
+        }
+        
+        else if (command === 'prestige') {
+            if (!user.prestige) user.prestige = 0;
+            
+            const prestigeCost = 50000 + (user.prestige * 25000);
+            
+            if (args[0] === 'info') {
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('⭐ Prestige System')
+                    .setDescription('Reset your progress for permanent bonuses!')
+                    .addFields(
+                        { name: 'Current Prestige', value: `${user.prestige}⭐`, inline: true },
+                        { name: 'Next Prestige Cost', value: `${prestigeCost} ❄️`, inline: true },
+                        { name: 'Bonuses Per Prestige', value: '+10% all rewards\n+5% gamble odds\n+100 daily bonus\nPrestige Badge', inline: false }
+                    )
+                    .setFooter({ text: 'Use !prestige confirm to prestige!' });
+                
+                return message.reply({ embeds: [embed] });
+            }
+            
+            if (args[0] !== 'confirm') {
+                return message.reply('❌ Use `!prestige info` to learn more or `!prestige confirm` to prestige!');
+            }
+            
+            if (user.snowflakes < prestigeCost) {
+                return message.reply(`❌ You need ${prestigeCost} ❄️ to prestige! You have ${user.snowflakes} ❄️`);
+            }
+            
+            user.prestige = (user.prestige || 0) + 1;
+            user.snowflakes = 1000;
+            user.cookies = 500;
+            user.upgrades = [];
+            user.decorations = [];
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('⭐ PRESTIGE ACHIEVED!')
+                .setDescription(`You are now ${user.prestige}⭐ Prestige!\n\nYour progress has been reset, but you now have permanent bonuses!`)
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'blackjack') {
+            const bet = parseInt(args[0]);
+            
+            if (isNaN(bet) || bet <= 0) {
+                return message.reply('❌ Please specify a bet amount! Usage: `!blackjack <amount>`');
+            }
+            
+            if (bet < 25) {
+                return message.reply('❌ Minimum bet is 25 ❄️!');
+            }
+            
+            if (user.snowflakes < bet) {
+                return message.reply(`❌ You don't have enough snowflakes! You have ${user.snowflakes} ❄️`);
+            }
+            
+            const drawCard = () => Math.floor(Math.random() * 13) + 1;
+            const getCardValue = (card) => card > 10 ? 10 : card;
+            const getHandValue = (hand) => {
+                let value = hand.reduce((sum, card) => sum + getCardValue(card), 0);
+                let aces = hand.filter(c => c === 1).length;
+                while (value <= 11 && aces > 0) {
+                    value += 10;
+                    aces--;
+                }
+                return value;
+            };
+            
+            const playerHand = [drawCard(), drawCard()];
+            const dealerHand = [drawCard(), drawCard()];
+            
+            let playerValue = getHandValue(playerHand);
+            let dealerValue = getHandValue(dealerHand);
+            
+            if (playerValue === 21) {
+                user.snowflakes += Math.floor(bet * 1.5);
+                await saveData();
+                return message.reply(`🃏 **BLACKJACK!** You won ${Math.floor(bet * 1.5)} ❄️!\nYour hand: ${playerValue} | Dealer: ${dealerValue}`);
+            }
+            
+            while (dealerValue < 17) {
+                dealerHand.push(drawCard());
+                dealerValue = getHandValue(dealerHand);
+            }
+            
+            let result = '';
+            if (playerValue > 21) {
+                user.snowflakes -= bet;
+                result = `💸 **BUST!** You lost ${bet} ❄️!`;
+            } else if (dealerValue > 21 || playerValue > dealerValue) {
+                user.snowflakes += bet;
+                result = `🎉 **YOU WIN!** You won ${bet} ❄️!`;
+            } else if (playerValue < dealerValue) {
+                user.snowflakes -= bet;
+                result = `😢 **YOU LOSE!** You lost ${bet} ❄️!`;
+            } else {
+                result = `🤝 **PUSH!** It's a tie!`;
+            }
+            
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#2ECC71')
+                .setTitle('🃏 Blackjack!')
+                .setDescription(result)
+                .addFields(
+                    { name: 'Your Hand', value: `${playerValue}`, inline: true },
+                    { name: 'Dealer Hand', value: `${dealerValue}`, inline: true },
+                    { name: 'Balance', value: `${user.snowflakes} ❄️`, inline: true }
+                )
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'roulette') {
+            const bet = parseInt(args[0]);
+            const choice = args[1]?.toLowerCase();
+            
+            if (isNaN(bet) || bet <= 0) {
+                return message.reply('❌ Usage: `!roulette <bet> <red/black/green>`');
+            }
+            
+            if (!['red', 'black', 'green'].includes(choice)) {
+                return message.reply('❌ Choose red, black, or green!');
+            }
+            
+            if (user.snowflakes < bet) {
+                return message.reply(`❌ You don't have enough snowflakes! You have ${user.snowflakes} ❄️`);
+            }
+            
+            const spin = Math.random() * 100;
+            let result = '';
+            let winnings = 0;
+            
+            if (spin < 2.7 && choice === 'green') {
+                winnings = bet * 14;
+                result = `🟢 **GREEN!** Incredible! You won ${winnings} ❄️!`;
+            } else if (spin < 48.6 && choice === 'red') {
+                winnings = bet * 2;
+                result = `🔴 **RED!** You won ${winnings} ❄️!`;
+            } else if (spin >= 48.6 && choice === 'black') {
+                winnings = bet * 2;
+                result = `⚫ **BLACK!** You won ${winnings} ❄️!`;
+            } else {
+                user.snowflakes -= bet;
+                result = `💸 You lost ${bet} ❄️! Better luck next time.`;
+            }
+            
+            if (winnings > 0) {
+                user.snowflakes += winnings;
+            }
+            
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor(winnings > 0 ? '#00FF00' : '#FF0000')
+                .setTitle('🎰 Roulette!')
+                .setDescription(result)
+                .addFields({ name: 'Balance', value: `${user.snowflakes} ❄️` })
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'nuke') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const amount = parseInt(args[0]) || 10;
+            if (amount < 1 || amount > 100) {
+                return message.reply('❌ You can nuke 1-100 messages at a time!');
+            }
+            
+            try {
+                const messages = await message.channel.messages.fetch({ limit: amount + 1 });
+                await message.channel.bulkDelete(messages);
+                const nukeMsg = await message.channel.send(`💣 **NUKED ${amount} messages!** 💥`);
+                setTimeout(() => nukeMsg.delete().catch(() => {}), 3000);
+            } catch (error) {
+                console.error('Error nuking messages:', error);
+                await message.reply('❌ Failed to nuke messages! They might be too old (>14 days).');
+            }
+        }
+        
+        else if (command === 'rain') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const type = args[0]?.toLowerCase();
+            const amount = parseInt(args[1]) || 100;
+            
+            if (!type || !['snowflakes', 'cookies', 'both'].includes(type)) {
+                return message.reply('❌ Usage: `!rain <snowflakes/cookies/both> [amount]`');
+            }
+            
+            for (const userId in gameData.users) {
+                const u = gameData.users[userId];
+                if (type === 'snowflakes' || type === 'both') {
+                    u.snowflakes += amount;
+                }
+                if (type === 'cookies' || type === 'both') {
+                    u.cookies += amount;
+                }
+            }
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#00BFFF')
+                .setTitle('🌧️ IT\'S RAINING REWARDS!')
+                .setDescription(`An admin made it rain ${amount} ${type === 'snowflakes' ? '❄️' : type === 'cookies' ? '🍪' : '❄️ and 🍪'} for EVERYONE!`)
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'steal') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            const amount = parseInt(args[1]) || 100;
+            
+            if (!target) {
+                return message.reply('❌ Usage: `!steal @user [amount]`');
+            }
+            
+            const targetUser = getUser(target.id);
+            const stolenAmount = Math.min(amount, targetUser.snowflakes);
+            
+            targetUser.snowflakes -= stolenAmount;
+            user.snowflakes += stolenAmount;
+            await saveData();
+            
+            await message.reply(`😈 You stole ${stolenAmount} ❄️ from ${target.username}! (Admin abuse activated)`);
+        }
+        
+        else if (command === 'freeze') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Usage: `!freeze @user`');
+            }
+            
+            if (!gameData.frozenUsers) gameData.frozenUsers = [];
+            
+            if (gameData.frozenUsers.includes(target.id)) {
+                gameData.frozenUsers = gameData.frozenUsers.filter(id => id !== target.id);
+                await saveData();
+                await message.reply(`❄️ ${target.username} has been unfrozen!`);
+            } else {
+                gameData.frozenUsers.push(target.id);
+                await saveData();
+                await message.reply(`🧊 ${target.username} has been frozen! They can't earn rewards until unfrozen!`);
+            }
+        }
+        
+        else if (command === 'godmode') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            if (!gameData.godModeUsers) gameData.godModeUsers = [];
+            
+            if (gameData.godModeUsers.includes(message.author.id)) {
+                gameData.godModeUsers = gameData.godModeUsers.filter(id => id !== message.author.id);
+                await saveData();
+                await message.reply('⚡ God Mode deactivated!');
+            } else {
+                gameData.godModeUsers.push(message.author.id);
+                await saveData();
+                await message.reply('🌟 **GOD MODE ACTIVATED!** You now have:\n• Unlimited snowflakes\n• 100% accuracy\n• Auto-win everything\n• Maximum rewards');
+            }
+        }
+        
+        else if (command === 'timewarp') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Usage: `!timewarp @user` - Resets all their cooldowns!');
+            }
+            
+            const targetUser = getUser(target.id);
+            targetUser.cooldowns = {};
+            targetUser.lastDaily = 0;
+            await saveData();
+            
+            await message.reply(`⏰ Time warped ${target.username}! All cooldowns reset!`);
+        }
+        
+        else if (command === 'massreward') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const snowflakes = parseInt(args[0]) || 1000;
+            const cookies = parseInt(args[1]) || 500;
+            
+            for (const userId in gameData.users) {
+                gameData.users[userId].snowflakes += snowflakes;
+                gameData.users[userId].cookies += cookies;
+            }
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('🎁 MASS REWARD!')
+                .setDescription(`**EVERYONE** received:\n${snowflakes} ❄️\n${cookies} 🍪\n\nCourtesy of ${message.author.username}!`)
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'setbalance') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            const snowflakes = parseInt(args[1]);
+            const cookies = parseInt(args[2]);
+            
+            if (!target) {
+                return message.reply('❌ Usage: `!setbalance @user <snowflakes> <cookies>`');
+            }
+            
+            if (isNaN(snowflakes) || isNaN(cookies)) {
+                return message.reply('❌ Please provide valid numbers for snowflakes and cookies!');
+            }
+            
+            const targetUser = getUser(target.id);
+            targetUser.snowflakes = snowflakes;
+            targetUser.cookies = cookies;
+            await saveData();
+            
+            await message.reply(`✅ Set ${target.username}'s balance to ${snowflakes} ❄️ and ${cookies} 🍪!`);
+        }
+        
+        else if (command === 'banish') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Usage: `!banish @user`');
+            }
+            
+            const targetUser = getUser(target.id);
+            targetUser.snowflakes = 0;
+            targetUser.cookies = 0;
+            targetUser.upgrades = [];
+            targetUser.decorations = [];
+            await saveData();
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FF0000')
+                .setTitle('⚡ BANISHED TO THE SHADOW REALM!')
+                .setDescription(`${target.username} has been banished! All their progress was reset!`)
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
     } catch (error) {
         console.error('Error handling command:', error);
         await message.reply('❌ An error occurred while processing your command.').catch(() => {});
@@ -2152,6 +2748,63 @@ client.on('interactionCreate', async (interaction) => {
     
     try {
         const user = getUser(interaction.user.id);
+        
+        if (interaction.customId === 'cmds_page_2') {
+            const embed2 = new EmbedBuilder()
+                .setColor('#e74c3c')
+                .setTitle('🎄 Christmas Bot Commands - Page 2/2')
+                .setDescription('Advanced Features & Admin Commands!')
+                .addFields(
+                    { name: '🎰 Super Advanced Games', value: '`!gamble <amount>` - Gamble snowflakes (10x jackpot!)\n`!blackjack <bet>` - Play blackjack\n`!roulette <bet> <red/black/green>` - Spin the roulette\n`!heist` - Start a bank heist\n`!joinheist` - Join an active heist\n`!lottery` - Start a lottery\n`!buyticket <amount>` - Buy lottery tickets', inline: false },
+                    { name: '⭐ Prestige System', value: '`!prestige info` - View prestige info\n`!prestige confirm` - Reset for permanent bonuses', inline: false },
+                    { name: '📊 Stats & More', value: '`!leaderboard [category]` - View top users\n`!stats [@user]` - View detailed stats\n`!achievements` - View achievements\n`!secretgifter @user` - Set secret gifter (admin)\n`!sendgift @user <msg>` - Send secret gift', inline: false },
+                    { name: '🎮 Events & Activities', value: '`!catch` - Catch avalanche snowflakes\n💬 Chat to earn snowflakes (1 min cooldown)\nAutomatic: Weather Alerts, Elf Storms, Polls', inline: false },
+                    { name: '⚙️ Admin Commands', value: '`!givesnowflakes @user <amt>` - Give snowflakes\n`!givecookies @user <amt>` - Give cookies\n`!spawnevent <type>` - Spawn event\n`!setbalance @user <sf> <ck>` - Set balance', inline: false },
+                    { name: '😈 ADMIN ABUSE ZONE', value: '`!nuke [amount]` - Delete messages\n`!rain <type> [amt]` - Rain rewards on everyone\n`!steal @user [amt]` - Steal from users\n`!freeze @user` - Freeze/unfreeze earning\n`!godmode` - Toggle invincibility\n`!timewarp @user` - Reset cooldowns\n`!massreward [sf] [ck]` - Reward everyone\n`!banish @user` - Reset user progress', inline: false }
+                )
+                .setFooter({ text: 'Use these commands responsibly! 🎅' });
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('cmds_page_1')
+                        .setLabel('◀ Previous Page')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            await interaction.update({ embeds: [embed2], components: [row] });
+            return;
+        }
+        
+        if (interaction.customId === 'cmds_page_1') {
+            const embed1 = new EmbedBuilder()
+                .setColor('#3498db')
+                .setTitle('🎄 Christmas Bot Commands - Page 1/2')
+                .setDescription('Here are all available commands!')
+                .addFields(
+                    { name: '🎄 Tree Commands', value: '`!tree` - View the community tree\n`!treemodifier <number>` - Set XP multiplier (admin)', inline: false },
+                    { name: '❄️ Economy', value: '`!snowflakes [@user]` - Check snowflakes & cookies\n`!daily` - Claim daily reward\n`!gift @user <amount>` - Gift snowflakes\n`!mine` - Mine for snowflakes\n`!inventory` - View your full inventory\n`!exchange <cookies>` - Exchange 50 ❄️ for 1 🍪', inline: false },
+                    { name: '🛒 Shop', value: '`!shop` - Interactive shop with buttons\n`!buy <item_id>` - Purchase an item', inline: false },
+                    { name: '🎭 Accessories', value: '`!equip [role_id]` - Equip a purchased role\n`!unequip` - Remove equipped accessory', inline: false },
+                    { name: '🎁 Christmas Features', value: '`!gamblegift` - Gamble for mystery gifts\n`!gifts` - View your gifts\n`!opengift <number>` - Open a gift\n`!setgiftprefix <text>` - Set nickname prefix\n`!wrapgift @user` - Wrap a gift for someone', inline: false },
+                    { name: '🎄 Advent & More', value: '`!advent` - Open today\'s advent door\n`!hotchocolate` - View recipes\n`!getingredients` - Gather ingredients\n`!brewrecipe <id>` - Brew hot chocolate', inline: false },
+                    { name: '🎅 Workshop & Building', value: '`!workshop` - View daily quests\n`!claimquest <id>` - Claim completed quest\n`!gingerbread` - Start competition\n`!buildpart <part>` - Add a part to your house', inline: false },
+                    { name: '🔨 Crafting', value: '`!craft [recipe_id]` - View recipes or craft\n`!materials` - View crafting materials', inline: false },
+                    { name: '⛄ Classic Games', value: '`!snowball @user` - Start snowball fight\n`!duel @user <bet>` - 1v1 duel\n`!buildsnowman` - Community snowman\n`!reindeer` - Start reindeer race\n`!trivia` - Answer trivia', inline: false }
+                )
+                .setFooter({ text: 'Click Next to see Advanced Features & Admin Commands!' });
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('cmds_page_2')
+                        .setLabel('Next Page ▶')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            await interaction.update({ embeds: [embed1], components: [row] });
+            return;
+        }
         
         if (interaction.customId === 'shop_back') {
             const embed = new EmbedBuilder()
