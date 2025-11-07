@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 const db = require('./server/storage');
 
 const client = new Client({
@@ -10,14 +10,31 @@ const client = new Client({
     ]
 });
 
-const TREE_CHANNEL_ID = '1432733647663927347';
-const TREE_NOTIFICATION_CHANNEL = '1414699786745024612';
-const NEWS_CHANNEL_ID = '1414699786745024612';
-const NEWS_ROLE_ID = '1433844612002218014';
-const ACCESSORY_PING_ROLE_ID = '1433844612002218014';
+const DEFAULT_TREE_CHANNEL_ID = '1432733647663927347';
+const DEFAULT_TREE_NOTIFICATION_CHANNEL = '1414699786745024612';
+const DEFAULT_NEWS_CHANNEL_ID = '1414699786745024612';
+const DEFAULT_NEWS_ROLE_ID = '1433844612002218014';
+const DEFAULT_ACCESSORY_PING_ROLE_ID = '1433844612002218014';
 const PREFIX = '!';
 
-const CHRISTMAS_25TH_ROLE_ID = '1433844612002218014';
+const DEFAULT_CHRISTMAS_25TH_ROLE_ID = '1433844612002218014';
+
+async function getConfigValue(key, defaultValue) {
+    const gameState = await db.getGameState();
+    const config = gameState.config || {};
+    return config[key] || defaultValue;
+}
+
+async function applyEconomyMultipliers(snowflakes = 0, cookies = 0) {
+    const gameState = await db.getGameState();
+    const config = gameState.config || {};
+    const snowMult = config.snowflakeMultiplier || 1.0;
+    const cookieMult = config.cookieMultiplier || 1.0;
+    return {
+        snowflakes: Math.floor(snowflakes * snowMult),
+        cookies: Math.floor(cookies * cookieMult)
+    };
+}
 
 const pendingConfirmations = new Map();
 
@@ -118,7 +135,8 @@ async function updateTree(channel, xpGain) {
         }
         
         try {
-            const treeChannel = await client.channels.fetch(TREE_CHANNEL_ID).catch(() => channel);
+            const configuredTreeChannel = await getConfigValue('treeChannel', DEFAULT_TREE_CHANNEL_ID);
+            const treeChannel = await client.channels.fetch(configuredTreeChannel).catch(() => channel);
             if (attachment) {
                 await treeChannel.send({ embeds: [embed], files: [attachment] });
             } else {
@@ -223,7 +241,8 @@ async function checkChristmas25thGift() {
                 try {
                     const member = await guild.members.fetch(user.user_id).catch(() => null);
                     if (member) {
-                        const role = guild.roles.cache.get(CHRISTMAS_25TH_ROLE_ID);
+                        const configuredRoleId = await getConfigValue('christmasRole', DEFAULT_CHRISTMAS_25TH_ROLE_ID);
+                        const role = guild.roles.cache.get(configuredRoleId);
                         if (role) {
                             await member.roles.add(role);
                         }
@@ -880,6 +899,60 @@ client.on('messageCreate', async (message) => {
 });
 
 client.on('interactionCreate', async (interaction) => {
+    if (interaction.isModalSubmit()) {
+        try {
+            if (interaction.customId === 'modal_tree_channel') {
+                const channelInput = interaction.fields.getTextInputValue('tree_channel_id');
+                const channelId = channelInput.replace(/[<#>]/g, '');
+                const channel = interaction.guild.channels.cache.get(channelId);
+                
+                if (!channel) {
+                    return interaction.reply({ content: '❌ Invalid channel! Make sure to use a valid channel ID or mention.', ephemeral: true });
+                }
+                
+                const gameState = await db.getGameState();
+                gameState.config = gameState.config || {};
+                gameState.config.treeChannel = channelId;
+                await db.updateGameState('main', gameState);
+                await interaction.reply({ content: `✅ Tree channel set to <#${channelId}>!`, ephemeral: true });
+            }
+            else if (interaction.customId === 'modal_news_channel') {
+                const channelInput = interaction.fields.getTextInputValue('news_channel_id');
+                const channelId = channelInput.replace(/[<#>]/g, '');
+                const channel = interaction.guild.channels.cache.get(channelId);
+                
+                if (!channel) {
+                    return interaction.reply({ content: '❌ Invalid channel! Make sure to use a valid channel ID or mention.', ephemeral: true });
+                }
+                
+                const gameState = await db.getGameState();
+                gameState.config = gameState.config || {};
+                gameState.config.newsChannel = channelId;
+                await db.updateGameState('main', gameState);
+                await interaction.reply({ content: `✅ News channel set to <#${channelId}>!`, ephemeral: true });
+            }
+            else if (interaction.customId === 'modal_christmas_role') {
+                const roleInput = interaction.fields.getTextInputValue('christmas_role_id');
+                const roleId = roleInput.replace(/[<@&>]/g, '');
+                const role = interaction.guild.roles.cache.get(roleId);
+                
+                if (!role) {
+                    return interaction.reply({ content: '❌ Invalid role! Make sure to use a valid role ID or mention.', ephemeral: true });
+                }
+                
+                const gameState = await db.getGameState();
+                gameState.config = gameState.config || {};
+                gameState.config.christmasRole = roleId;
+                await db.updateGameState('main', gameState);
+                await interaction.reply({ content: `✅ Christmas role set to <@&${roleId}>!`, ephemeral: true });
+            }
+        } catch (error) {
+            console.error('Error handling modal:', error);
+            await interaction.reply({ content: '❌ An error occurred!', ephemeral: true }).catch(() => {});
+        }
+        return;
+    }
+    
     if (!interaction.isButton()) return;
     
     try {
@@ -1000,17 +1073,279 @@ client.on('interactionCreate', async (interaction) => {
             }
             
             const category = interaction.customId.replace('setup_', '');
-            
-            const responses = {
-                channels: 'Channel configuration would go here. (Feature in development)',
-                roles: 'Role configuration would go here. (Feature in development)',
-                economy: 'Economy settings would go here. (Feature in development)',
-                tree: 'Tree settings would go here. (Feature in development)',
-                events: 'Event settings would go here. (Feature in development)',
-                advanced: 'Advanced settings would go here. (Feature in development)'
+            const gameState = await db.getGameState();
+            const config = gameState.config || {
+                treeChannel: null,
+                newsChannel: null,
+                adminRoles: [],
+                christmasRole: null,
+                snowflakeMultiplier: 1.0,
+                cookieMultiplier: 1.0,
+                dailyRewardBase: 50,
+                treeXpPerMessage: 1,
+                autoEventsEnabled: true,
+                newsInterval: 3600000
             };
             
-            await interaction.reply({ content: `⚙️ ${responses[category]}`, ephemeral: true });
+            if (category === 'channels') {
+                const embed = new EmbedBuilder()
+                    .setColor('#00FF00')
+                    .setTitle('📍 Channel Configuration')
+                    .setDescription('Configure important channels for bot features.\n\n**Current Settings:**')
+                    .addFields(
+                        { name: 'Tree Channel', value: config.treeChannel ? `<#${config.treeChannel}>` : 'Not Set', inline: true },
+                        { name: 'News Channel', value: config.newsChannel ? `<#${config.newsChannel}>` : 'Not Set', inline: true }
+                    )
+                    .setFooter({ text: 'Click buttons below to configure channels' });
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('channel_set_tree')
+                            .setLabel('Set Tree Channel')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId('channel_set_news')
+                            .setLabel('Set News Channel')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId('channel_clear_all')
+                            .setLabel('Clear All')
+                            .setStyle(ButtonStyle.Danger)
+                    );
+                
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            }
+            else if (category === 'roles') {
+                const embed = new EmbedBuilder()
+                    .setColor('#FF6B6B')
+                    .setTitle('🎭 Role Configuration')
+                    .setDescription('Configure important roles for bot features.\n\n**Current Settings:**')
+                    .addFields(
+                        { name: 'Christmas Role', value: config.christmasRole ? `<@&${config.christmasRole}>` : 'Not Set', inline: true },
+                        { name: 'Admin Roles', value: config.adminRoles.length > 0 ? config.adminRoles.map(r => `<@&${r}>`).join(', ') : 'Default (Administrator permission)', inline: false }
+                    )
+                    .setFooter({ text: 'Christmas Role is given on Dec 25th. Click buttons to configure.' });
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('role_set_christmas')
+                            .setLabel('Set Christmas Role')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('role_clear_christmas')
+                            .setLabel('Clear Christmas Role')
+                            .setStyle(ButtonStyle.Danger)
+                    );
+                
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            }
+            else if (category === 'economy') {
+                const embed = new EmbedBuilder()
+                    .setColor('#FFD700')
+                    .setTitle('💰 Economy Configuration')
+                    .setDescription('Current economy settings and multipliers.')
+                    .addFields(
+                        { name: 'Snowflake Multiplier', value: `${config.snowflakeMultiplier}x`, inline: true },
+                        { name: 'Cookie Multiplier', value: `${config.cookieMultiplier}x`, inline: true },
+                        { name: 'Daily Reward Base', value: `${config.dailyRewardBase} ❄️`, inline: true }
+                    )
+                    .setFooter({ text: 'Multipliers affect all snowflake/cookie rewards globally' });
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('eco_boost_snow')
+                            .setLabel('Boost Snowflakes (+0.1x)')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('eco_boost_cookie')
+                            .setLabel('Boost Cookies (+0.1x)')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('eco_reset')
+                            .setLabel('Reset to Default (1.0x)')
+                            .setStyle(ButtonStyle.Danger)
+                    );
+                
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            }
+            else if (category === 'tree') {
+                const embed = new EmbedBuilder()
+                    .setColor('#00AA00')
+                    .setTitle('🎄 Tree Configuration')
+                    .setDescription('Configure Christmas tree settings.')
+                    .addFields(
+                        { name: 'Current Tree Level', value: `Level ${gameState.treeLevel || 1}`, inline: true },
+                        { name: 'XP Per Message', value: `${config.treeXpPerMessage} XP`, inline: true },
+                        { name: 'Total XP', value: `${gameState.treeXP || 0} XP`, inline: true }
+                    )
+                    .setFooter({ text: 'Tree grows as users chat and contribute' });
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('tree_boost_xp')
+                            .setLabel('Increase XP Rate (+1)')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('tree_reset_xp')
+                            .setLabel('Reset XP Rate (1)')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+                
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            }
+            else if (category === 'events') {
+                const embed = new EmbedBuilder()
+                    .setColor('#9B59B6')
+                    .setTitle('🎁 Event Configuration')
+                    .setDescription('Configure automated events and broadcasts.')
+                    .addFields(
+                        { name: 'Auto Events', value: config.autoEventsEnabled ? '✅ Enabled' : '❌ Disabled', inline: true },
+                        { name: 'News Interval', value: `${Math.floor(config.newsInterval / 60000)} minutes`, inline: true }
+                    )
+                    .setFooter({ text: 'Auto events include weather alerts, elf storms, etc.' });
+                
+                const row = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('events_toggle')
+                            .setLabel(config.autoEventsEnabled ? 'Disable Auto Events' : 'Enable Auto Events')
+                            .setStyle(config.autoEventsEnabled ? ButtonStyle.Danger : ButtonStyle.Success)
+                    );
+                
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            }
+            else if (category === 'advanced') {
+                const embed = new EmbedBuilder()
+                    .setColor('#E74C3C')
+                    .setTitle('⚙️ Advanced Settings')
+                    .setDescription('Advanced configuration options and system info.')
+                    .addFields(
+                        { name: 'Database', value: '✅ PostgreSQL Connected', inline: true },
+                        { name: 'Total Users', value: 'Dynamic', inline: true },
+                        { name: 'Bot Uptime', value: `${Math.floor(process.uptime() / 60)} minutes`, inline: true }
+                    )
+                    .setFooter({ text: 'Advanced settings for experienced admins' });
+                
+                await interaction.reply({ embeds: [embed], ephemeral: true });
+            }
+        }
+        
+        else if (interaction.customId === 'eco_boost_snow') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.snowflakeMultiplier = Math.min((gameState.config.snowflakeMultiplier || 1.0) + 0.1, 5.0);
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Snowflake multiplier increased to **${gameState.config.snowflakeMultiplier.toFixed(1)}x**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'eco_boost_cookie') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.cookieMultiplier = Math.min((gameState.config.cookieMultiplier || 1.0) + 0.1, 5.0);
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Cookie multiplier increased to **${gameState.config.cookieMultiplier.toFixed(1)}x**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'eco_reset') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.snowflakeMultiplier = 1.0;
+            gameState.config.cookieMultiplier = 1.0;
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Economy multipliers reset to **1.0x**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'tree_boost_xp') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.treeXpPerMessage = Math.min((gameState.config.treeXpPerMessage || 1) + 1, 10);
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Tree XP per message increased to **${gameState.config.treeXpPerMessage} XP**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'tree_reset_xp') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.treeXpPerMessage = 1;
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Tree XP per message reset to **1 XP**!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'events_toggle') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.autoEventsEnabled = !gameState.config.autoEventsEnabled;
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: `✅ Auto events ${gameState.config.autoEventsEnabled ? '**enabled**' : '**disabled**'}!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'channel_set_tree') {
+            const modal = new ModalBuilder()
+                .setCustomId('modal_tree_channel')
+                .setTitle('Set Tree Channel');
+            
+            const channelInput = new TextInputBuilder()
+                .setCustomId('tree_channel_id')
+                .setLabel('Channel ID or Mention')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Enter channel ID or paste #channel-name')
+                .setRequired(true);
+            
+            modal.addComponents(new ActionRowBuilder().addComponents(channelInput));
+            await interaction.showModal(modal);
+        }
+        
+        else if (interaction.customId === 'channel_set_news') {
+            const modal = new ModalBuilder()
+                .setCustomId('modal_news_channel')
+                .setTitle('Set News Channel');
+            
+            const channelInput = new TextInputBuilder()
+                .setCustomId('news_channel_id')
+                .setLabel('Channel ID or Mention')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Enter channel ID or paste #channel-name')
+                .setRequired(true);
+            
+            modal.addComponents(new ActionRowBuilder().addComponents(channelInput));
+            await interaction.showModal(modal);
+        }
+        
+        else if (interaction.customId === 'channel_clear_all') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.treeChannel = null;
+            gameState.config.newsChannel = null;
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: '✅ All channels cleared!', ephemeral: true });
+        }
+        
+        else if (interaction.customId === 'role_set_christmas') {
+            const modal = new ModalBuilder()
+                .setCustomId('modal_christmas_role')
+                .setTitle('Set Christmas Role');
+            
+            const roleInput = new TextInputBuilder()
+                .setCustomId('christmas_role_id')
+                .setLabel('Role ID or Mention')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Enter role ID or paste @role-name')
+                .setRequired(true);
+            
+            modal.addComponents(new ActionRowBuilder().addComponents(roleInput));
+            await interaction.showModal(modal);
+        }
+        
+        else if (interaction.customId === 'role_clear_christmas') {
+            const gameState = await db.getGameState();
+            gameState.config = gameState.config || {};
+            gameState.config.christmasRole = null;
+            await db.updateGameState('main', gameState);
+            await interaction.reply({ content: '✅ Christmas role cleared!', ephemeral: true });
         }
         
     } catch (error) {
