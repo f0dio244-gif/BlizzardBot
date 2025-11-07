@@ -15,7 +15,7 @@ const client = new Client({
 
 const TREE_CHANNEL_ID = '1432733647663927347';
 const TREE_NOTIFICATION_CHANNEL = '1414699786745024612';
-const NEWS_CHANNEL_ID = '1396482612247134348';
+const NEWS_CHANNEL_ID = '1414699786745024612';
 const NEWS_ROLE_ID = '1433844612002218014';
 const ACCESSORY_PING_ROLE_ID = '1433844612002218014';
 const DATA_DIR = './data';
@@ -27,7 +27,7 @@ let gameData = {
         level: 1,
         xp: 0,
         xpNeeded: 100,
-        modifier: 1,
+        modifier: 1.5,
         lastUpdate: Date.now(),
         decorations: []
     },
