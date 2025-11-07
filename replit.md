@@ -1,7 +1,7 @@
 # Christmas Discord Bot
 
 ## Overview
-This project is a comprehensive Discord bot designed to host an interactive Christmas event. It features 16 major interactive systems including a button-based shop, dual currency economy (snowflakes and cookies), gift gambling, Secret Gifters, multiplayer snowman building, Reindeer Rodeo racing, crafting, weather alerts, Elf Emoji Storm, North Pole News, and automated Christmas polls. The bot utilizes interactive buttons, displays a custom Christmas tree image, and automatically saves all user progress to persistent JSON storage. The project aims to provide an engaging and feature-rich festive experience for Discord communities.
+This project is a comprehensive Discord bot designed to host an interactive Christmas event. It features a **PostgreSQL database** for persistent storage, dual currency economy (snowflakes and cookies), naughty/nice points system, advanced admin controls with confirmation dialogs, and 5+ fun commands. The bot integrates with external moderation bots (?warn command), automatically delivers Christmas Day gifts, and provides an interactive setup wizard for administrators. The project aims to provide an engaging and feature-rich festive experience for Discord communities with enterprise-grade data management.
 
 ## User Preferences
 - Button-based interactions preferred over text commands
@@ -9,6 +9,54 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 - Collaborative multiplayer systems
 - Multiple currency types for varied gameplay
 - Automated events and news broadcasts
+
+## Recent Changes
+
+- **November 7, 2025** (Major Update 5): **COMPLETE DATABASE MIGRATION TO POSTGRESQL**
+  - **NEW DATABASE**: Migrated from JSON file storage to PostgreSQL database
+    - All user data now stored in relational database
+    - Proper connection pooling and error handling
+    - Automatic schema creation on startup
+    - Tables: users, game_state, naughty_nice_log, gift_log, admin_actions
+  - **NEW: Naughty/Nice Points System**
+    - `!nicelist` - View top 15 users on Santa's nice list
+    - `!naughtylist` - View top 15 users on Santa's naughty list
+    - `!addnicepoints @user <points> [reason]` - Admin command to add nice points
+    - `!removenicepoints @user <points> [reason]` - Admin command to remove nice points
+    - `!addnaughtypoints @user <points> [reason]` - Admin command to add naughty points
+    - `!removenaughtypoints @user <points> [reason]` - Admin command to remove naughty points
+    - **?warn Integration**: Automatically adds 1 naughty point when external bot warns users
+    - **Reward Penalty**: Users with 3+ naughty points receive 50% reduced rewards
+  - **NEW: Admin Command Confirmations**
+    - `!removesnowflakes @user <amount>` - Remove snowflakes with button confirmation
+    - `!removecookies @user <amount>` - Remove cookies with button confirmation
+    - All admin actions are logged in database for audit trail
+  - **NEW: Fun Commands**
+    - `!snowangel` - Make a snow angel (2min cooldown, 30-80 ❄️, 5-15 🍪)
+    - `!iceskate` - Go ice skating (3min cooldown, 70% success rate, 40-120 ❄️)
+    - `!caroling` - Sing Christmas carols (5min cooldown, 80-200 ❄️, 15-40 🍪)
+    - `!mistletoe @user` - Share a mistletoe moment (10min cooldown, both users get rewards)
+    - `!sledding` - Go sledding (4min cooldown, rewards based on distance)
+  - **NEW: Super Advanced Setup Command**
+    - `!setup` - Interactive setup wizard with button navigation
+    - Categories: Channels, Roles, Economy, Tree, Events, Advanced
+    - Admin-only button-based configuration system
+  - **NEW: Christmas Day Auto-Gift**
+    - On December 25th, all users automatically receive:
+      - 5,000 ❄️ Snowflakes
+      - 1,000 🍪 Cookies
+      - Special Christmas role
+      - Personal DM notification
+    - Runs hourly check to ensure delivery
+  - **REWORKED: Gift Command**
+    - Merged `!gift` and `!sendgift` into single command
+    - `!gift @user <amount> [message]` - Send snowflakes with optional message
+    - All gifts logged in database
+  - **IMPROVED: Help System**
+    - 3-page help command with button navigation
+    - Page 1: Economy, Tree, Fun Commands
+    - Page 2: Nice/Naughty System, Admin Commands
+    - Page 3: Special Features, Database Info, Auto Events
 
 ## Recent Changes
 - **November 2, 2025** (Update 4): SUPER ADVANCED Features & Tutorial System
@@ -71,12 +119,13 @@ The bot heavily relies on interactive button-based interfaces for user interacti
 
 ### Technical Implementations
 - **Core Features**:
-    - **Interactive Shop**: Button-based interface with categories, pagination, and dual currency support.
-    - **Dual Currency Economy**: Snowflakes and Cookies are tracked, earned, and spent across various features.
-    - **Persistent Data Storage**: All game data is saved to `/data/gamedata.json` with robust merge logic and auto-saving.
-    - **Discord.js Collectors**: Used for handling button interactions efficiently.
-    - **Custom Christmas Tree**: An image (`attached_assets/image_1761924468534.png`) is displayed and levels up with user activity.
-    - **User Migration**: Ensures new data fields are added to existing user profiles seamlessly.
+    - **PostgreSQL Database**: All data stored in PostgreSQL with proper connection pooling (pg package)
+    - **Database Schema**: Structured tables for users, game state, logs, and admin actions
+    - **Dual Currency Economy**: Snowflakes and Cookies tracked with naughty/nice point modifiers
+    - **Confirmation Dialogs**: Admin commands use button-based confirmations to prevent accidents
+    - **Discord.js Collectors**: Used for handling button interactions efficiently
+    - **Custom Christmas Tree**: An image (`attached_assets/image_1761924468534.png`) displayed and levels up with user activity
+    - **Audit Logging**: All admin actions and gifts logged in database
 - **Christmas Event Features**:
     - **Gift Gambling**: Features 2-second animations and diverse rewards.
     - **Secret Gifters**: Admin-selected mystery gifters with user guessing mechanics.
@@ -101,8 +150,20 @@ The bot heavily relies on interactive button-based interfaces for user interacti
 - **Admin Tools**: Provides commands for currency management, event spawning, and tree modifiers.
 
 ## External Dependencies
-- **Node.js**: Runtime environment.
-- **Discord.js**: JavaScript library for interacting with the Discord API.
-- **Discord API**: For bot operations, interactions, and server management.
-- **JSON Files**: Used for persistent data storage (`/data/gamedata.json`).
-- **Custom Assets**: `attached_assets/image_1761924468534.png` for the Christmas tree image.
+- **Node.js**: Runtime environment (v20.19.3)
+- **Discord.js**: JavaScript library for interacting with the Discord API (v14.24.0)
+- **pg**: PostgreSQL client for Node.js (database connection and queries)
+- **PostgreSQL**: Database for persistent data storage (Replit managed)
+- **Custom Assets**: `attached_assets/image_1761924468534.png` for the Christmas tree image
+
+## Database Structure
+- **users**: Stores all user data including snowflakes, cookies, nice/naughty points, inventory, achievements, stats, and cooldowns
+- **game_state**: Stores global game state like tree level, events, weather
+- **naughty_nice_log**: Audit log of all nice/naughty point changes
+- **gift_log**: Log of all gifts sent between users
+- **admin_actions**: Audit log of all admin commands executed
+
+## Integration Features
+- **?warn Integration**: Listens for ?warn commands from external moderation bots and automatically adds naughty points
+- **Christmas Day Event**: Automatic detection and gift distribution on December 25th
+- **Reward Penalties**: Users with 3+ naughty points receive 50% reduced rewards from all activities

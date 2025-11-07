@@ -143,14 +143,14 @@ async function handleDailyReward(user, userId, username) {
     const now = Date.now();
     const oneDayMs = 86400000;
     
-    if (user.cooldowns.daily && now - user.cooldowns.daily < oneDayMs) {
-        const timeLeft = oneDayMs - (now - user.cooldowns.daily);
+    if (user.last_daily && now - user.last_daily < oneDayMs) {
+        const timeLeft = oneDayMs - (now - user.last_daily);
         const hoursLeft = Math.floor(timeLeft / 3600000);
         const minutesLeft = Math.floor((timeLeft % 3600000) / 60000);
         return `⏰ Daily reward cooldown! Come back in ${hoursLeft}h ${minutesLeft}m.`;
     }
     
-    if (!user.cooldowns.daily || now - user.cooldowns.daily < oneDayMs * 2) {
+    if (!user.last_daily || now - user.last_daily < oneDayMs * 2) {
         user.daily_streak++;
     } else {
         user.daily_streak = 1;
@@ -313,7 +313,7 @@ client.on('messageCreate', async (message) => {
     const chatCooldown = 60000;
     
     if (!message.content.startsWith(PREFIX)) {
-        if (!user.frozen && (!user.cooldowns.chat || now - user.cooldowns.chat >= chatCooldown)) {
+        if (!user.frozen && (!user.last_chat || now - user.last_chat >= chatCooldown)) {
             const baseReward = Math.floor(Math.random() * 5) + 3;
             const cookieReward = Math.floor(Math.random() * 2) + 1;
             
@@ -611,8 +611,8 @@ client.on('messageCreate', async (message) => {
             const cooldownTime = 120000;
             const now = Date.now();
             
-            if (user.cooldowns.snowangel && now - user.cooldowns.snowangel < cooldownTime) {
-                const timeLeft = Math.ceil((cooldownTime - (now - user.cooldowns.snowangel)) / 1000);
+            if (user.last_snowangel && now - user.last_snowangel < cooldownTime) {
+                const timeLeft = Math.ceil((cooldownTime - (now - user.last_snowangel)) / 1000);
                 return message.reply(`⏰ You can make a snow angel again in ${timeLeft} seconds!`);
             }
             
@@ -638,8 +638,8 @@ client.on('messageCreate', async (message) => {
             const cooldownTime = 180000;
             const now = Date.now();
             
-            if (user.cooldowns.iceskate && now - user.cooldowns.iceskate < cooldownTime) {
-                const timeLeft = Math.ceil((cooldownTime - (now - user.cooldowns.iceskate)) / 1000);
+            if (user.last_iceskate && now - user.last_iceskate < cooldownTime) {
+                const timeLeft = Math.ceil((cooldownTime - (now - user.last_iceskate)) / 1000);
                 return message.reply(`⏰ You can ice skate again in ${timeLeft} seconds!`);
             }
             
@@ -666,8 +666,8 @@ client.on('messageCreate', async (message) => {
             const cooldownTime = 300000;
             const now = Date.now();
             
-            if (user.cooldowns.caroling && now - user.cooldowns.caroling < cooldownTime) {
-                const timeLeft = Math.ceil((cooldownTime - (now - user.cooldowns.caroling)) / 1000 / 60);
+            if (user.last_caroling && now - user.last_caroling < cooldownTime) {
+                const timeLeft = Math.ceil((cooldownTime - (now - user.last_caroling)) / 1000 / 60);
                 return message.reply(`⏰ You can go caroling again in ${timeLeft} minutes!`);
             }
             
@@ -709,8 +709,8 @@ client.on('messageCreate', async (message) => {
             const cooldownTime = 600000;
             const now = Date.now();
             
-            if (user.cooldowns.mistletoe && now - user.cooldowns.mistletoe < cooldownTime) {
-                const timeLeft = Math.ceil((cooldownTime - (now - user.cooldowns.mistletoe)) / 1000 / 60);
+            if (user.last_mistletoe && now - user.last_mistletoe < cooldownTime) {
+                const timeLeft = Math.ceil((cooldownTime - (now - user.last_mistletoe)) / 1000 / 60);
                 return message.reply(`⏰ You can use mistletoe again in ${timeLeft} minutes!`);
             }
             
@@ -737,8 +737,8 @@ client.on('messageCreate', async (message) => {
             const cooldownTime = 240000;
             const now = Date.now();
             
-            if (user.cooldowns.sledding && now - user.cooldowns.sledding < cooldownTime) {
-                const timeLeft = Math.ceil((cooldownTime - (now - user.cooldowns.sledding)) / 1000 / 60);
+            if (user.last_sledding && now - user.last_sledding < cooldownTime) {
+                const timeLeft = Math.ceil((cooldownTime - (now - user.last_sledding)) / 1000 / 60);
                 return message.reply(`⏰ You can go sledding again in ${timeLeft} minutes!`);
             }
             

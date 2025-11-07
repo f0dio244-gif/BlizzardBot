@@ -53,6 +53,11 @@ async function initDatabase() {
         last_roulette BIGINT DEFAULT 0,
         last_chat BIGINT DEFAULT 0,
         last_advent_claim BIGINT DEFAULT 0,
+        last_snowangel BIGINT DEFAULT 0,
+        last_iceskate BIGINT DEFAULT 0,
+        last_caroling BIGINT DEFAULT 0,
+        last_mistletoe BIGINT DEFAULT 0,
+        last_sledding BIGINT DEFAULT 0,
         
         frozen BOOLEAN NOT NULL DEFAULT FALSE,
         god_mode BOOLEAN NOT NULL DEFAULT FALSE,
@@ -100,6 +105,32 @@ async function initDatabase() {
       CREATE INDEX IF NOT EXISTS idx_gift_log_recipient ON gift_log(recipient_id);
       CREATE INDEX IF NOT EXISTS idx_users_nice_points ON users(nice_points DESC);
       CREATE INDEX IF NOT EXISTS idx_users_naughty_points ON users(naughty_points DESC);
+    `);
+    
+    await client.query(`
+      DO $$ 
+      BEGIN
+        BEGIN
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS last_snowangel BIGINT DEFAULT 0;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS last_iceskate BIGINT DEFAULT 0;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS last_caroling BIGINT DEFAULT 0;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS last_mistletoe BIGINT DEFAULT 0;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS last_sledding BIGINT DEFAULT 0;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+      END $$;
     `);
     
     console.log('✅ Database tables created successfully');
@@ -152,6 +183,11 @@ async function getUser(userId) {
       last_roulette: 0,
       last_chat: 0,
       last_advent_claim: 0,
+      last_snowangel: 0,
+      last_iceskate: 0,
+      last_caroling: 0,
+      last_mistletoe: 0,
+      last_sledding: 0,
       frozen: false,
       god_mode: false
     };
@@ -167,13 +203,15 @@ async function getUser(userId) {
         last_daily, last_mine, last_trivia, last_snowball, last_duel,
         last_build_snowman, last_craft, last_wrap, last_brew, last_gamble,
         last_blackjack, last_roulette, last_chat, last_advent_claim,
+        last_snowangel, last_iceskate, last_caroling, last_mistletoe, last_sledding,
         frozen, god_mode
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17, $18,
         $19, $20, $21, $22, $23, $24, $25,
         $26, $27, $28, $29, $30, $31, $32, $33,
-        $34, $35, $36, $37, $38, $39, $40, $41
+        $34, $35, $36, $37, $38, $39, $40, $41,
+        $42, $43, $44, $45, $46
       )
     `, [
       userId, 0, 0, 0, 0,
@@ -185,6 +223,7 @@ async function getUser(userId) {
       0, 0, 0, 0, 0,
       0, 0, 0, 0, 0,
       0, 0, 0, 0,
+      0, 0, 0, 0, 0,
       false, false
     ]);
     
