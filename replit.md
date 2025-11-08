@@ -12,6 +12,25 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 
 ## Recent Changes
 
+- **November 8, 2025** (Update 6): **SHOP & SNOWBALL IMPROVEMENTS**
+  - **IMPROVED: Shop System with Pagination**
+    - All shop categories (Roles, Upgrades, Decorations) now have page navigation
+    - Roles: 8 items per page with Previous/Next buttons
+    - Upgrades: 6 items per page with navigation
+    - Decorations: 8 items per page with navigation
+    - Cleaner embed layout with inline fields for better readability
+    - Navigation buttons appear only when multiple pages exist
+  - **IMPROVED: Shop Visibility**
+    - All shop messages and purchase confirmations now visible to everyone in the channel
+    - Removed ephemeral messages for better community engagement
+    - Purchase confirmations show username and remaining balance publicly
+  - **FIXED: Snowball Command Race Conditions**
+    - Added 2-second cooldown to prevent spam and database conflicts
+    - Implemented error handling with user-friendly error messages
+    - Fixed crashes when command used faster than 1/10s
+    - Cooldown map automatically cleans up expired entries
+    - Users see exact time remaining when on cooldown
+
 - **November 7, 2025** (Major Update 5): **COMPLETE DATABASE MIGRATION TO POSTGRESQL**
   - **NEW DATABASE**: Migrated from JSON file storage to PostgreSQL database
     - All user data now stored in relational database
