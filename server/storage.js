@@ -1,9 +1,21 @@
 const { Pool } = require('pg');
 
-const pool = new Pool({
+const poolConfig = process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
-});
+} : {
+  host: process.env.PGHOST || process.env.REPLIT_DB_PROXY_HOST,
+  port: process.env.PGPORT || 5432,
+  user: process.env.PGUSER,
+  password: process.env.PGPASSWORD,
+  database: process.env.PGDATABASE,
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+};
+
+console.log('Database config:', poolConfig.connectionString ? 'Using CONNECTION_STRING' : 'Using individual variables');
+console.log('Host:', poolConfig.host);
+
+const pool = new Pool(poolConfig);
 
 async function initDatabase() {
   const client = await pool.connect();
