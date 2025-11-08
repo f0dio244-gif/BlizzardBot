@@ -37,6 +37,7 @@ async function applyEconomyMultipliers(snowflakes = 0, cookies = 0) {
 }
 
 const pendingConfirmations = new Map();
+const snowballCooldowns = new Map();
 
 const shopItems = [
     { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 1500, currency: 'snowflakes', roleId: '1432776246919430254' },
@@ -1103,6 +1104,18 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'snowball') {
+            const now = Date.now();
+            const cooldownAmount = 2000;
+            
+            if (snowballCooldowns.has(message.author.id)) {
+                const expirationTime = snowballCooldowns.get(message.author.id) + cooldownAmount;
+                
+                if (now < expirationTime) {
+                    const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
+                    return message.reply(`❄️ Please wait ${timeLeft} seconds before throwing another snowball!`);
+                }
+            }
+            
             if (!message.mentions.users.size) {
                 return message.reply('❌ You need to mention someone to throw a snowball at! Usage: `!snowball @user`');
             }
@@ -1115,111 +1128,120 @@ client.on('messageCreate', async (message) => {
                 return message.reply('❌ You can\'t throw snowballs at bots!');
             }
             
-            const attacker = await db.getUser(message.author.id);
-            const targetUser = await db.getUser(target.id);
+            snowballCooldowns.set(message.author.id, now);
+            setTimeout(() => snowballCooldowns.delete(message.author.id), cooldownAmount);
             
-            let accuracy = 0.6;
-            if (attacker.upgrades && attacker.upgrades.includes('snowball_speed')) {
-                accuracy += 0.1;
-            }
-            
-            const dodgeChance = 0.2;
-            const hitRoll = Math.random();
-            const dodgeRoll = Math.random();
-            
-            let resultEmbed;
-            
-            if (dodgeRoll < dodgeChance) {
-                const dodges = (targetUser.snowball_dodges || 0) + 1;
-                await db.updateUser(target.id, { snowball_dodges: dodges });
+            try {
+                const attacker = await db.getUser(message.author.id);
+                const targetUser = await db.getUser(target.id);
                 
-                const hits = attacker.snowball_hits || 0;
-                const misses = (attacker.snowball_misses || 0) + 1;
-                await db.updateUser(message.author.id, { snowball_misses: misses });
-                
-                const totalThrows = hits + misses;
-                const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
-                const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
-                
-                resultEmbed = new EmbedBuilder()
-                    .setColor('#87CEEB')
-                    .setTitle('❄️ Snowball Fight!')
-                    .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n💨 **${target.username} dodged!**`)
-                    .addFields(
-                        { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
-                    )
-                    .setTimestamp();
-            } else if (hitRoll < accuracy) {
-                let damage = 10;
-                if (attacker.upgrades && attacker.upgrades.includes('snowball_heavy')) {
-                    damage = Math.floor(damage * 1.2);
+                let accuracy = 0.6;
+                if (attacker.upgrades && attacker.upgrades.includes('snowball_speed')) {
+                    accuracy += 0.1;
                 }
                 
-                const reward = Math.floor(Math.random() * 20) + 10;
-                const adjustedReward = await applyEconomyMultipliers(reward, 0);
+                const dodgeChance = 0.2;
+                const hitRoll = Math.random();
+                const dodgeRoll = Math.random();
                 
-                const hits = (attacker.snowball_hits || 0) + 1;
-                const misses = attacker.snowball_misses || 0;
-                await db.updateUser(message.author.id, { 
-                    snowball_hits: hits,
-                    snowflakes: attacker.snowflakes + adjustedReward.snowflakes
-                });
+                let resultEmbed;
                 
-                const totalThrows = hits + misses;
-                const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
-                const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
-                
-                const ach = grantAchievement(attacker.achievements, 'first_blood', 'First Blood', 100);
-                if (ach) {
+                if (dodgeRoll < dodgeChance) {
+                    const dodges = (targetUser.snowball_dodges || 0) + 1;
+                    await db.updateUser(target.id, { snowball_dodges: dodges });
+                    
+                    const hits = attacker.snowball_hits || 0;
+                    const misses = (attacker.snowball_misses || 0) + 1;
+                    await db.updateUser(message.author.id, { snowball_misses: misses });
+                    
+                    const totalThrows = hits + misses;
+                    const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
+                    const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
+                    
+                    resultEmbed = new EmbedBuilder()
+                        .setColor('#87CEEB')
+                        .setTitle('❄️ Snowball Fight!')
+                        .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n💨 **${target.username} dodged!**`)
+                        .addFields(
+                            { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
+                        )
+                        .setTimestamp();
+                } else if (hitRoll < accuracy) {
+                    let damage = 10;
+                    if (attacker.upgrades && attacker.upgrades.includes('snowball_heavy')) {
+                        damage = Math.floor(damage * 1.2);
+                    }
+                    
+                    const reward = Math.floor(Math.random() * 20) + 10;
+                    const adjustedReward = await applyEconomyMultipliers(reward, 0);
+                    
+                    const hits = (attacker.snowball_hits || 0) + 1;
+                    const misses = attacker.snowball_misses || 0;
                     await db.updateUser(message.author.id, { 
-                        achievements: attacker.achievements, 
-                        snowflakes: attacker.snowflakes + adjustedReward.snowflakes + 100
+                        snowball_hits: hits,
+                        snowflakes: attacker.snowflakes + adjustedReward.snowflakes
                     });
-                }
-                
-                if (hits >= 50) {
-                    const achSharp = grantAchievement(attacker.achievements, 'sharpshooter', 'Sharpshooter', 500);
-                    if (achSharp) {
+                    
+                    const totalThrows = hits + misses;
+                    const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
+                    const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
+                    
+                    const ach = grantAchievement(attacker.achievements, 'first_blood', 'First Blood', 100);
+                    if (ach) {
                         await db.updateUser(message.author.id, { 
                             achievements: attacker.achievements, 
-                            snowflakes: attacker.snowflakes + adjustedReward.snowflakes + 500
+                            snowflakes: attacker.snowflakes + adjustedReward.snowflakes + 100
                         });
                     }
+                    
+                    if (hits >= 50) {
+                        const achSharp = grantAchievement(attacker.achievements, 'sharpshooter', 'Sharpshooter', 500);
+                        if (achSharp) {
+                            await db.updateUser(message.author.id, { 
+                                achievements: attacker.achievements, 
+                                snowflakes: attacker.snowflakes + adjustedReward.snowflakes + 500
+                            });
+                        }
+                    }
+                    
+                    resultEmbed = new EmbedBuilder()
+                        .setColor('#00FF00')
+                        .setTitle('❄️ Snowball Fight!')
+                        .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n🎯 **Direct hit!** ${damage} damage!\n+${adjustedReward.snowflakes} ❄️`)
+                        .addFields(
+                            { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
+                        )
+                        .setTimestamp();
+                    
+                    if (ach || achSharp) {
+                        resultEmbed.addFields({ name: '🏆 Achievement Unlocked!', value: ach || achSharp || 'New Achievement!' });
+                    }
+                } else {
+                    const hits = attacker.snowball_hits || 0;
+                    const misses = (attacker.snowball_misses || 0) + 1;
+                    await db.updateUser(message.author.id, { snowball_misses: misses });
+                    
+                    const totalThrows = hits + misses;
+                    const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
+                    const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
+                    
+                    resultEmbed = new EmbedBuilder()
+                        .setColor('#FF0000')
+                        .setTitle('❄️ Snowball Fight!')
+                        .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n❌ **Missed!**`)
+                        .addFields(
+                            { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
+                        )
+                        .setTimestamp();
                 }
                 
-                resultEmbed = new EmbedBuilder()
-                    .setColor('#00FF00')
-                    .setTitle('❄️ Snowball Fight!')
-                    .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n🎯 **Direct hit!** ${damage} damage!\n+${adjustedReward.snowflakes} ❄️`)
-                    .addFields(
-                        { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
-                    )
-                    .setTimestamp();
-                
-                if (ach || achSharp) {
-                    resultEmbed.addFields({ name: '🏆 Achievement Unlocked!', value: ach || achSharp || 'New Achievement!' });
-                }
-            } else {
-                const hits = attacker.snowball_hits || 0;
-                const misses = (attacker.snowball_misses || 0) + 1;
-                await db.updateUser(message.author.id, { snowball_misses: misses });
-                
-                const totalThrows = hits + misses;
-                const hitRatio = totalThrows > 0 ? ((hits / totalThrows) * 100).toFixed(1) : 0;
-                const missRatio = totalThrows > 0 ? ((misses / totalThrows) * 100).toFixed(1) : 0;
-                
-                resultEmbed = new EmbedBuilder()
-                    .setColor('#FF0000')
-                    .setTitle('❄️ Snowball Fight!')
-                    .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n❌ **Missed!**`)
-                    .addFields(
-                        { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
-                    )
-                    .setTimestamp();
+                await updateTree(message.channel, 3);
+                await message.reply({ embeds: [resultEmbed] });
+            } catch (error) {
+                console.error('Error in snowball command:', error);
+                snowballCooldowns.delete(message.author.id);
+                return message.reply('❌ An error occurred while processing your command. Please try again.');
             }
-            
-            await updateTree(message.channel, 3);
-            await message.reply({ embeds: [resultEmbed] });
         }
         
         else if (command === 'leaderboard' || command === 'lb') {
@@ -3205,90 +3227,196 @@ client.on('interactionCreate', async (interaction) => {
             await interaction.reply({ content: '✅ Christmas role cleared!', ephemeral: true });
         }
         
-        else if (interaction.customId === 'shop_roles') {
-            const roleItems = shopItems.filter(item => item.type === 'role');
+        else if (interaction.customId.startsWith('shop_roles')) {
+            const parts = interaction.customId.split('_');
+            const page = parts[2] ? parseInt(parts[2]) : 0;
             
-            let description = '🎭 **Available Roles**\n\n';
-            roleItems.forEach(item => {
-                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
-                description += `**${item.name}**\nPrice: ${item.price} ${currencyIcon}\n\n`;
-            });
+            const roleItems = shopItems.filter(item => item.type === 'role');
+            const itemsPerPage = 8;
+            const totalPages = Math.ceil(roleItems.length / itemsPerPage);
+            const startIdx = page * itemsPerPage;
+            const pageItems = roleItems.slice(startIdx, startIdx + itemsPerPage);
             
             const embed = new EmbedBuilder()
                 .setColor('#FF6B6B')
                 .setTitle('🎭 Role Shop')
-                .setDescription(description)
+                .setDescription(`Browse available roles and purchase them with your currency!\n\n**Page ${page + 1} of ${totalPages}**`)
                 .setFooter({ text: 'Click a button below to purchase a role' });
             
-            const buttons = roleItems.slice(0, 5).map(item => 
+            pageItems.forEach(item => {
+                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
+                embed.addFields({
+                    name: item.name,
+                    value: `**Price:** ${item.price} ${currencyIcon}`,
+                    inline: true
+                });
+            });
+            
+            const rows = [];
+            
+            const navRow = new ActionRowBuilder();
+            if (page > 0) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_roles_${page - 1}`)
+                        .setLabel('◀️ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (page < totalPages - 1) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_roles_${page + 1}`)
+                        .setLabel('Next ▶️')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (navRow.components.length > 0) rows.push(navRow);
+            
+            const buyButtons = pageItems.slice(0, 4).map(item => 
                 new ButtonBuilder()
                     .setCustomId(`buy_item_${item.id}`)
-                    .setLabel(`${item.name.split(' ')[0]} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
+                    .setLabel(`${item.name.substring(0, 15)} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
                     .setStyle(ButtonStyle.Primary)
             );
             
-            const rows = [];
-            for (let i = 0; i < buttons.length; i += 3) {
-                rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 3)));
+            for (let i = 0; i < buyButtons.length; i += 4) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
             }
             
-            await interaction.reply({ embeds: [embed], components: rows, ephemeral: true });
+            if (interaction.replied || interaction.deferred) {
+                await interaction.update({ embeds: [embed], components: rows });
+            } else {
+                await interaction.reply({ embeds: [embed], components: rows });
+            }
         }
         
-        else if (interaction.customId === 'shop_upgrades') {
-            const upgradeItems = shopItems.filter(item => item.type === 'upgrade');
+        else if (interaction.customId.startsWith('shop_upgrades')) {
+            const parts = interaction.customId.split('_');
+            const page = parts[2] ? parseInt(parts[2]) : 0;
             
-            let description = '⚡ **Available Upgrades**\n\n';
-            upgradeItems.forEach(item => {
-                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
-                description += `**${item.name}**\n${item.description}\nPrice: ${item.price} ${currencyIcon}\n\n`;
-            });
+            const upgradeItems = shopItems.filter(item => item.type === 'upgrade');
+            const itemsPerPage = 6;
+            const totalPages = Math.ceil(upgradeItems.length / itemsPerPage);
+            const startIdx = page * itemsPerPage;
+            const pageItems = upgradeItems.slice(startIdx, startIdx + itemsPerPage);
             
             const embed = new EmbedBuilder()
                 .setColor('#00FF00')
                 .setTitle('⚡ Upgrade Shop')
-                .setDescription(description)
+                .setDescription(`Enhance your abilities with these powerful upgrades!\n\n**Page ${page + 1} of ${totalPages}**`)
                 .setFooter({ text: 'Click a button below to purchase an upgrade' });
             
-            const buttons = upgradeItems.map(item => 
+            pageItems.forEach(item => {
+                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
+                embed.addFields({
+                    name: item.name,
+                    value: `${item.description}\n**Price:** ${item.price} ${currencyIcon}`,
+                    inline: true
+                });
+            });
+            
+            const rows = [];
+            
+            const navRow = new ActionRowBuilder();
+            if (page > 0) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_upgrades_${page - 1}`)
+                        .setLabel('◀️ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (page < totalPages - 1) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_upgrades_${page + 1}`)
+                        .setLabel('Next ▶️')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (navRow.components.length > 0) rows.push(navRow);
+            
+            const buyButtons = pageItems.map(item => 
                 new ButtonBuilder()
                     .setCustomId(`buy_item_${item.id}`)
                     .setLabel(`${item.name} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
                     .setStyle(ButtonStyle.Success)
             );
             
-            const row = new ActionRowBuilder().addComponents(buttons);
-            await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+            for (let i = 0; i < buyButtons.length; i += 4) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
+            }
+            
+            if (interaction.replied || interaction.deferred) {
+                await interaction.update({ embeds: [embed], components: rows });
+            } else {
+                await interaction.reply({ embeds: [embed], components: rows });
+            }
         }
         
-        else if (interaction.customId === 'shop_decorations') {
-            const decoItems = shopItems.filter(item => item.type === 'decoration');
+        else if (interaction.customId.startsWith('shop_decorations')) {
+            const parts = interaction.customId.split('_');
+            const page = parts[2] ? parseInt(parts[2]) : 0;
             
-            let description = '🎄 **Available Decorations**\n\n';
-            decoItems.slice(0, 10).forEach(item => {
-                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
-                description += `${item.name} - ${item.price} ${currencyIcon}\n`;
-            });
+            const decoItems = shopItems.filter(item => item.type === 'decoration');
+            const itemsPerPage = 8;
+            const totalPages = Math.ceil(decoItems.length / itemsPerPage);
+            const startIdx = page * itemsPerPage;
+            const pageItems = decoItems.slice(startIdx, startIdx + itemsPerPage);
             
             const embed = new EmbedBuilder()
                 .setColor('#9B59B6')
                 .setTitle('🎄 Decoration Shop')
-                .setDescription(description)
+                .setDescription(`Decorate the community tree with these beautiful ornaments!\n\n**Page ${page + 1} of ${totalPages}**`)
                 .setFooter({ text: 'Click a button below to purchase a decoration' });
             
-            const buttons = decoItems.slice(0, 5).map(item => 
+            pageItems.forEach(item => {
+                const currencyIcon = item.currency === 'cookies' ? '🍪' : '❄️';
+                embed.addFields({
+                    name: item.name,
+                    value: `**Price:** ${item.price} ${currencyIcon}`,
+                    inline: true
+                });
+            });
+            
+            const rows = [];
+            
+            const navRow = new ActionRowBuilder();
+            if (page > 0) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_decorations_${page - 1}`)
+                        .setLabel('◀️ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (page < totalPages - 1) {
+                navRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`shop_decorations_${page + 1}`)
+                        .setLabel('Next ▶️')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            }
+            if (navRow.components.length > 0) rows.push(navRow);
+            
+            const buyButtons = pageItems.slice(0, 4).map(item => 
                 new ButtonBuilder()
                     .setCustomId(`buy_item_${item.id}`)
-                    .setLabel(`${item.name.substring(0, 20)} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
+                    .setLabel(`${item.name.substring(0, 18)} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
                     .setStyle(ButtonStyle.Secondary)
             );
             
-            const rows = [];
-            for (let i = 0; i < buttons.length; i += 3) {
-                rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 3)));
+            for (let i = 0; i < buyButtons.length; i += 4) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
             }
             
-            await interaction.reply({ embeds: [embed], components: rows, ephemeral: true });
+            if (interaction.replied || interaction.deferred) {
+                await interaction.update({ embeds: [embed], components: rows });
+            } else {
+                await interaction.reply({ embeds: [embed], components: rows });
+            }
         }
         
         else if (interaction.customId.startsWith('shop_prev_') || interaction.customId.startsWith('shop_next_')) {
@@ -3463,7 +3591,7 @@ client.on('interactionCreate', async (interaction) => {
             const item = shopItems.find(i => i.id === itemId);
             
             if (!item) {
-                return interaction.reply({ content: '❌ Item not found!', ephemeral: true });
+                return interaction.reply({ content: '❌ Item not found!' });
             }
             
             const user = await db.getUser(interaction.user.id);
@@ -3472,8 +3600,7 @@ client.on('interactionCreate', async (interaction) => {
             
             if (userBalance < item.price) {
                 return interaction.reply({ 
-                    content: `❌ Not enough ${currency}! You have ${userBalance} ${currency === 'snowflakes' ? '❄️' : '🍪'}, need ${item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'}`, 
-                    ephemeral: true 
+                    content: `❌ ${interaction.user.username} tried to buy **${item.name}** but doesn't have enough ${currency}! (Has ${userBalance} ${currency === 'snowflakes' ? '❄️' : '🍪'}, needs ${item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'})` 
                 });
             }
             
@@ -3481,11 +3608,11 @@ client.on('interactionCreate', async (interaction) => {
                 try {
                     const role = interaction.guild.roles.cache.get(item.roleId);
                     if (!role) {
-                        return interaction.reply({ content: '❌ Role not found! Please contact an administrator.', ephemeral: true });
+                        return interaction.reply({ content: '❌ Role not found! Please contact an administrator.' });
                     }
                     
                     if (interaction.member.roles.cache.has(item.roleId)) {
-                        return interaction.reply({ content: '❌ You already have this role!', ephemeral: true });
+                        return interaction.reply({ content: `❌ ${interaction.user.username} already has this role!` });
                     }
                     
                     await interaction.member.roles.add(role);
@@ -3494,17 +3621,16 @@ client.on('interactionCreate', async (interaction) => {
                     });
                     
                     await interaction.reply({ 
-                        content: `✅ Purchased **${item.name}**! You now have the role and ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} left.`, 
-                        ephemeral: true 
+                        content: `✅ **${interaction.user.username}** purchased **${item.name}**! They now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
                     });
                 } catch (error) {
                     console.error('Error granting role:', error);
-                    return interaction.reply({ content: '❌ Failed to grant role. Make sure the bot has proper permissions.', ephemeral: true });
+                    return interaction.reply({ content: '❌ Failed to grant role. Make sure the bot has proper permissions.' });
                 }
             } else if (item.type === 'upgrade' || item.type === 'decoration') {
                 if (!user.upgrades) user.upgrades = [];
                 if (user.upgrades.includes(item.id)) {
-                    return interaction.reply({ content: '❌ You already own this item!', ephemeral: true });
+                    return interaction.reply({ content: `❌ ${interaction.user.username} already owns this item!` });
                 }
                 
                 user.upgrades.push(item.id);
@@ -3514,8 +3640,7 @@ client.on('interactionCreate', async (interaction) => {
                 });
                 
                 await interaction.reply({ 
-                    content: `✅ Purchased **${item.name}**! You now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} left.`, 
-                    ephemeral: true 
+                    content: `✅ **${interaction.user.username}** purchased **${item.name}**! They now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
                 });
             }
         }
