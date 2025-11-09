@@ -3280,7 +3280,7 @@ client.on('interactionCreate', async (interaction) => {
             const page = parts[2] ? parseInt(parts[2]) : 0;
             
             const roleItems = shopItems.filter(item => item.type === 'role');
-            const itemsPerPage = 8;
+            const itemsPerPage = 6;
             const totalPages = Math.ceil(roleItems.length / itemsPerPage);
             const startIdx = page * itemsPerPage;
             const pageItems = roleItems.slice(startIdx, startIdx + itemsPerPage);
@@ -3400,7 +3400,7 @@ client.on('interactionCreate', async (interaction) => {
             const page = parts[2] ? parseInt(parts[2]) : 0;
             
             const decoItems = shopItems.filter(item => item.type === 'decoration');
-            const itemsPerPage = 8;
+            const itemsPerPage = 6;
             const totalPages = Math.ceil(decoItems.length / itemsPerPage);
             const startIdx = page * itemsPerPage;
             const pageItems = decoItems.slice(startIdx, startIdx + itemsPerPage);
