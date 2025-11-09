@@ -3275,6 +3275,38 @@ client.on('interactionCreate', async (interaction) => {
             await interaction.reply({ content: '✅ Christmas role cleared!', ephemeral: true });
         }
         
+        else if (interaction.customId === 'shop_back_to_categories') {
+            const embed = new EmbedBuilder()
+                .setColor('#FFD700')
+                .setTitle('🛒 Winter Shop')
+                .setDescription('Browse our selection of items! Click a category below to view items.')
+                .addFields(
+                    { name: '🎭 Roles', value: 'Special roles you can purchase', inline: true },
+                    { name: '⚡ Upgrades', value: 'Improve your snowball abilities', inline: true },
+                    { name: '🎄 Decorations', value: 'Decorate the community tree', inline: true }
+                )
+                .setFooter({ text: 'Select a category to browse items' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('shop_roles')
+                        .setLabel('🎭 Roles')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('shop_upgrades')
+                        .setLabel('⚡ Upgrades')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('shop_decorations')
+                        .setLabel('🎄 Decorations')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed], components: [row] });
+        }
+        
         else if (interaction.customId.startsWith('shop_roles')) {
             const parts = interaction.customId.split('_');
             const page = parts[2] ? parseInt(parts[2]) : 0;
