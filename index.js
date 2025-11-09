@@ -3332,11 +3332,7 @@ client.on('interactionCreate', async (interaction) => {
                 rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
             }
             
-            if (interaction.replied || interaction.deferred) {
-                await interaction.update({ embeds: [embed], components: rows });
-            } else {
-                await interaction.reply({ embeds: [embed], components: rows });
-            }
+            await interaction.update({ embeds: [embed], components: rows });
         }
         
         else if (interaction.customId.startsWith('shop_upgrades')) {
@@ -3396,11 +3392,7 @@ client.on('interactionCreate', async (interaction) => {
                 rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
             }
             
-            if (interaction.replied || interaction.deferred) {
-                await interaction.update({ embeds: [embed], components: rows });
-            } else {
-                await interaction.reply({ embeds: [embed], components: rows });
-            }
+            await interaction.update({ embeds: [embed], components: rows });
         }
         
         else if (interaction.customId.startsWith('shop_decorations')) {
@@ -3460,11 +3452,7 @@ client.on('interactionCreate', async (interaction) => {
                 rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
             }
             
-            if (interaction.replied || interaction.deferred) {
-                await interaction.update({ embeds: [embed], components: rows });
-            } else {
-                await interaction.reply({ embeds: [embed], components: rows });
-            }
+            await interaction.update({ embeds: [embed], components: rows });
         }
         
         else if (interaction.customId.startsWith('shop_prev_') || interaction.customId.startsWith('shop_next_')) {
