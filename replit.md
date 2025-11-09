@@ -12,12 +12,30 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 
 ## Recent Changes
 
+- **November 9, 2025** (Update 7): **COMPREHENSIVE HELP COMMAND & SHOP UX IMPROVEMENTS**
+  - **IMPROVED: Help Command System**
+    - Expanded from 3 pages to 5 comprehensive pages
+    - Now includes ALL existing commands (60+ commands documented)
+    - Page 1: Economy commands and shop/items
+    - Page 2: Fun & games commands (Part 1 & 2)
+    - Page 3: More fun activities, crafting, and events
+    - Page 4: Info/stats and nice/naughty points commands
+    - Page 5: Admin commands and special features
+    - Better organization and categorization for easier navigation
+  - **IMPROVED: Shop Category Navigation**
+    - Shop category buttons now update the same message instead of creating new messages
+    - Cleaner user experience - no more message spam when browsing categories
+    - All category buttons (Roles, Upgrades, Decorations) now use message editing
+  - **IMPROVED: Shop Pagination Consistency**
+    - Standardized all shop categories to 6 items per page
+    - Roles: changed from 8 to 6 items per page
+    - Upgrades: already 6 items per page (unchanged)
+    - Decorations: changed from 8 to 6 items per page
+    - Consistent pagination provides better visual balance
+
 - **November 8, 2025** (Update 6): **SHOP & SNOWBALL IMPROVEMENTS**
   - **IMPROVED: Shop System with Pagination**
     - All shop categories (Roles, Upgrades, Decorations) now have page navigation
-    - Roles: 8 items per page with Previous/Next buttons
-    - Upgrades: 6 items per page with navigation
-    - Decorations: 8 items per page with navigation
     - Cleaner embed layout with inline fields for better readability
     - Navigation buttons appear only when multiple pages exist
   - **IMPROVED: Shop Visibility**
