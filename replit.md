@@ -12,6 +12,20 @@ This project is a comprehensive Discord bot designed to host an interactive Chri
 
 ## Recent Changes
 
+- **November 9, 2025** (Update 8): **SHOP BUTTON UX POLISH**
+  - **IMPROVED: Cleaner Button Labels**
+    - Removed prices from purchase buttons - now show only emoji and item name
+    - Buttons are more compact and easier to read
+    - Price information still visible in embed fields above
+  - **IMPROVED: Button Layout Organization**
+    - Purchase buttons now appear FIRST (up to 5 per row for better fit)
+    - Navigation buttons (Prev/Next) appear AFTER purchase buttons
+    - Shortened "Previous" to "Prev" for more compact design
+  - **NEW: Back to Categories Button**
+    - Added "🔙 Categories" button on all shop category pages
+    - Allows easy navigation back to main shop menu
+    - Users can quickly switch between browsing categories
+
 - **November 9, 2025** (Update 7): **COMPREHENSIVE HELP COMMAND & SHOP UX IMPROVEMENTS**
   - **IMPROVED: Help Command System**
     - Expanded from 3 pages to 5 comprehensive pages
