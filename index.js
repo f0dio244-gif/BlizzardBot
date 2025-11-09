@@ -1010,14 +1010,13 @@ client.on('messageCreate', async (message) => {
         else if (command === 'help' || command === 'cmds') {
             const embed1 = new EmbedBuilder()
                 .setColor('#3498db')
-                .setTitle('🎄 Christmas Bot Commands - Page 1/3')
+                .setTitle('🎄 Christmas Bot Commands - Page 1/5')
                 .setDescription('Welcome to the Christmas Bot! Here are all available commands.')
                 .addFields(
-                    { name: '💰 Economy', value: '`!snowflakes [@user]` - Check balance\n`!daily` - Daily reward\n`!gift @user <amt> [msg]` - Gift snowflakes\n`!mine` - Mine snowflakes\n`!exchange <cookies>` - Exchange currency', inline: false },
-                    { name: '🎄 Tree', value: '`!tree` - View community tree\n`!treemodifier <num>` - Set XP multiplier (admin)', inline: false },
-                    { name: '🎮 Fun Commands', value: '`!snowangel` - Make a snow angel\n`!iceskate` - Go ice skating\n`!caroling` - Sing carols\n`!mistletoe @user` - Share mistletoe\n`!sledding` - Go sledding', inline: false }
+                    { name: '💰 Economy Commands', value: '`!snowflakes [@user]` or `!bal` - Check balance\n`!daily` - Claim daily reward\n`!mine` - Mine for snowflakes\n`!gift @user <amt> [msg]` - Gift snowflakes\n`!exchange <cookies>` - Exchange cookies for snowflakes\n`!sell` - Sell found items\n`!deliver` - Deliver snowflakes to random user\n`!advent` - Advent calendar (December only)', inline: false },
+                    { name: '🛍️ Shop & Items', value: '`!shop` - Browse the shop\n`!buy <item_id>` - Purchase an item\n`!inventory` or `!inv` - View your items\n`!auction <role> <duration>` - Start auction (admin)\n`!bid <amount>` - Bid in active auction', inline: false }
                 )
-                .setFooter({ text: 'Page 1/3 • Use the buttons to navigate' });
+                .setFooter({ text: 'Page 1/5 • Use the buttons to navigate' });
             
             const row = new ActionRowBuilder()
                 .addComponents(
@@ -2879,12 +2878,12 @@ client.on('interactionCreate', async (interaction) => {
         else if (interaction.customId === 'help_page_2') {
             const embed2 = new EmbedBuilder()
                 .setColor('#e74c3c')
-                .setTitle('🎄 Christmas Bot Commands - Page 2/3')
+                .setTitle('🎄 Christmas Bot Commands - Page 2/5')
                 .addFields(
-                    { name: '😇 Nice & Naughty', value: '`!nicelist` - View nice list\n`!naughtylist` - View naughty list\n`!addnicepoints @user <amt>` - Add nice points (admin)\n`!removenicepoints @user <amt>` - Remove nice points (admin)\n`!addnaughtypoints @user <amt>` - Add naughty points (admin)\n`!removenaughtypoints @user <amt>` - Remove naughty points (admin)', inline: false },
-                    { name: '🛠️ Admin Commands', value: '`!setup` - Advanced bot setup (admin)\n`!removesnowflakes @user <amt>` - Remove snowflakes (admin)\n`!removecookies @user <amt>` - Remove cookies (admin)\n`!givesnowflakes @user <amt>` - Give snowflakes (admin)\n`!givecookies @user <amt>` - Give cookies (admin)', inline: false }
+                    { name: '🎮 Fun & Games (Part 1)', value: '`!snowball @user` - Throw a snowball\n`!duel @user <bet>` - Challenge to duel\n`!trivia` - Winter trivia question\n`!buildsnowman` - Collect snowman parts\n`!snowangel` - Make a snow angel\n`!iceskate` - Go ice skating\n`!caroling` - Sing Christmas carols\n`!mistletoe @user` - Share mistletoe\n`!sledding` - Go sledding', inline: false },
+                    { name: '🎮 Fun & Games (Part 2)', value: '`!lyricguess` - Guess song lyrics\n`!gingerbread` - Build gingerbread house\n`!icefishing` - Go ice fishing\n`!santahat @user` - Throw Santa hat\n`!wreath` - Decorate a wreath\n`!lights` - Create light pattern', inline: false }
                 )
-                .setFooter({ text: 'Page 2/3 • Use the buttons to navigate' });
+                .setFooter({ text: 'Page 2/5 • Use the buttons to navigate' });
             
             const row = new ActionRowBuilder()
                 .addComponents(
@@ -2904,14 +2903,13 @@ client.on('interactionCreate', async (interaction) => {
         else if (interaction.customId === 'help_page_1') {
             const embed1 = new EmbedBuilder()
                 .setColor('#3498db')
-                .setTitle('🎄 Christmas Bot Commands - Page 1/3')
+                .setTitle('🎄 Christmas Bot Commands - Page 1/5')
                 .setDescription('Welcome to the Christmas Bot! Here are all available commands.')
                 .addFields(
-                    { name: '💰 Economy', value: '`!snowflakes [@user]` - Check balance\n`!daily` - Daily reward\n`!gift @user <amt> [msg]` - Gift snowflakes\n`!mine` - Mine snowflakes\n`!exchange <cookies>` - Exchange currency', inline: false },
-                    { name: '🎄 Tree', value: '`!tree` - View community tree\n`!treemodifier <num>` - Set XP multiplier (admin)', inline: false },
-                    { name: '🎮 Fun Commands', value: '`!snowangel` - Make a snow angel\n`!iceskate` - Go ice skating\n`!caroling` - Sing carols\n`!mistletoe @user` - Share mistletoe\n`!sledding` - Go sledding', inline: false }
+                    { name: '💰 Economy Commands', value: '`!snowflakes [@user]` or `!bal` - Check balance\n`!daily` - Claim daily reward\n`!mine` - Mine for snowflakes\n`!gift @user <amt> [msg]` - Gift snowflakes\n`!exchange <cookies>` - Exchange cookies for snowflakes\n`!sell` - Sell found items\n`!deliver` - Deliver snowflakes to random user\n`!advent` - Advent calendar (December only)', inline: false },
+                    { name: '🛍️ Shop & Items', value: '`!shop` - Browse the shop\n`!buy <item_id>` - Purchase an item\n`!inventory` or `!inv` - View your items\n`!auction <role> <duration>` - Start auction (admin)\n`!bid <amount>` - Bid in active auction', inline: false }
                 )
-                .setFooter({ text: 'Page 1/3 • Use the buttons to navigate' });
+                .setFooter({ text: 'Page 1/5 • Use the buttons to navigate' });
             
             const row = new ActionRowBuilder()
                 .addComponents(
@@ -2927,23 +2925,73 @@ client.on('interactionCreate', async (interaction) => {
         else if (interaction.customId === 'help_page_3') {
             const embed3 = new EmbedBuilder()
                 .setColor('#9B59B6')
-                .setTitle('🎄 Christmas Bot Commands - Page 3/3')
+                .setTitle('🎄 Christmas Bot Commands - Page 3/5')
                 .addFields(
-                    { name: '🎁 Special Features', value: '• **Naughty/Nice System**: Users with 3+ naughty points get 50% reduced rewards!\n• **Christmas Day**: On December 25th, everyone gets special rewards automatically!\n• **?warn Integration**: When someone is warned with ?warn, they get 1 naughty point', inline: false },
-                    { name: '📊 Database', value: 'All data is now stored in PostgreSQL for better performance and reliability!', inline: false },
-                    { name: '🎄 Auto Events', value: 'Weather events, tree growth, and special Christmas events happen automatically!', inline: false }
+                    { name: '🎮 More Fun Activities', value: '`!reindeer` - Reindeer racing\n`!ornament` - Collect ornaments\n`!stockings` - Fill stockings\n`!chimney` - Chimney challenge\n`!workshop` - Visit Santa\'s workshop\n`!elves` - Play with elves', inline: false },
+                    { name: '🍪 Crafting & Cooking', value: '`!cookies` or `!bakecookies` - Bake cookies\n`!presents` or `!wrappresents` - Wrap presents\n`!tinsel` - Decorate with tinsel\n`!nutcracker` - Nutcracker challenge\n`!bells` or `!jinglebells` - Bell rhythm game', inline: false },
+                    { name: '⚡ Events', value: '`!catch` - Catch snowflakes during avalanche events', inline: false }
                 )
-                .setFooter({ text: 'Page 3/3 • Have fun and Happy Holidays!' });
+                .setFooter({ text: 'Page 3/5 • Use the buttons to navigate' });
             
             const row = new ActionRowBuilder()
                 .addComponents(
                     new ButtonBuilder()
                         .setCustomId('help_page_2')
                         .setLabel('◀ Previous')
-                        .setStyle(ButtonStyle.Secondary)
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_page_4')
+                        .setLabel('Next Page ▶')
+                        .setStyle(ButtonStyle.Primary)
                 );
             
             await interaction.update({ embeds: [embed3], components: [row] });
+        }
+        
+        else if (interaction.customId === 'help_page_4') {
+            const embed4 = new EmbedBuilder()
+                .setColor('#F39C12')
+                .setTitle('🎄 Christmas Bot Commands - Page 4/5')
+                .addFields(
+                    { name: '📊 Info & Stats', value: '`!stats [@user]` - View detailed statistics\n`!achievements` - View achievement progress\n`!missions` or `!challenges` - View available missions\n`!countdown` - Time until Christmas\n`!tree` - View community tree\n`!nicelist` - Top nice users\n`!naughtylist` - Top naughty users', inline: false },
+                    { name: '😇 Nice & Naughty Points', value: '`!addnicepoints @user <amt>` - Add nice points (admin)\n`!removenicepoints @user <amt>` - Remove nice points (admin)\n`!addnaughtypoints @user <amt>` - Add naughty points (admin)\n`!removenaughtypoints @user <amt>` - Remove naughty points (admin)', inline: false }
+                )
+                .setFooter({ text: 'Page 4/5 • Use the buttons to navigate' });
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('help_page_3')
+                        .setLabel('◀ Previous')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_page_5')
+                        .setLabel('Next Page ▶')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            await interaction.update({ embeds: [embed4], components: [row] });
+        }
+        
+        else if (interaction.customId === 'help_page_5') {
+            const embed5 = new EmbedBuilder()
+                .setColor('#1ABC9C')
+                .setTitle('🎄 Christmas Bot Commands - Page 5/5')
+                .addFields(
+                    { name: '🛠️ Admin Commands', value: '`!setup` - Advanced bot setup\n`!treemodifier <num>` - Set XP multiplier\n`!givesnowflakes @user <amt>` - Give snowflakes\n`!givecookies @user <amt>` - Give cookies\n`!removesnowflakes @user <amt>` - Remove snowflakes\n`!removecookies @user <amt>` - Remove cookies\n`!data` - Server database statistics\n`!resetserver` - Reset all server data\n`!reset @user` - Reset user data', inline: false },
+                    { name: '🎁 Special Features', value: '• **Naughty/Nice System**: Users with 3+ naughty points get 50% reduced rewards!\n• **Christmas Day**: On December 25th, everyone gets special rewards automatically!\n• **?warn Integration**: When someone is warned with ?warn, they get 1 naughty point\n• **Auto Events**: Weather events, tree growth, and avalanche events happen automatically!', inline: false }
+                )
+                .setFooter({ text: 'Page 5/5 • Have fun and Happy Holidays!' });
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('help_page_4')
+                        .setLabel('◀ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                );
+            
+            await interaction.update({ embeds: [embed5], components: [row] });
         }
         
         else if (interaction.customId.startsWith('setup_')) {
