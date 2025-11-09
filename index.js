@@ -3302,12 +3302,23 @@ client.on('interactionCreate', async (interaction) => {
             
             const rows = [];
             
+            const buyButtons = pageItems.map(item => 
+                new ButtonBuilder()
+                    .setCustomId(`buy_item_${item.id}`)
+                    .setLabel(item.name)
+                    .setStyle(ButtonStyle.Primary)
+            );
+            
+            for (let i = 0; i < buyButtons.length; i += 5) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 5)));
+            }
+            
             const navRow = new ActionRowBuilder();
             if (page > 0) {
                 navRow.addComponents(
                     new ButtonBuilder()
                         .setCustomId(`shop_roles_${page - 1}`)
-                        .setLabel('◀️ Previous')
+                        .setLabel('◀️ Prev')
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
@@ -3319,18 +3330,13 @@ client.on('interactionCreate', async (interaction) => {
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
-            if (navRow.components.length > 0) rows.push(navRow);
-            
-            const buyButtons = pageItems.slice(0, 4).map(item => 
+            navRow.addComponents(
                 new ButtonBuilder()
-                    .setCustomId(`buy_item_${item.id}`)
-                    .setLabel(`${item.name.substring(0, 15)} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
-                    .setStyle(ButtonStyle.Primary)
+                    .setCustomId('shop_back_to_categories')
+                    .setLabel('🔙 Categories')
+                    .setStyle(ButtonStyle.Danger)
             );
-            
-            for (let i = 0; i < buyButtons.length; i += 4) {
-                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
-            }
+            rows.push(navRow);
             
             await interaction.update({ embeds: [embed], components: rows });
         }
@@ -3362,12 +3368,23 @@ client.on('interactionCreate', async (interaction) => {
             
             const rows = [];
             
+            const buyButtons = pageItems.map(item => 
+                new ButtonBuilder()
+                    .setCustomId(`buy_item_${item.id}`)
+                    .setLabel(item.name)
+                    .setStyle(ButtonStyle.Success)
+            );
+            
+            for (let i = 0; i < buyButtons.length; i += 5) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 5)));
+            }
+            
             const navRow = new ActionRowBuilder();
             if (page > 0) {
                 navRow.addComponents(
                     new ButtonBuilder()
                         .setCustomId(`shop_upgrades_${page - 1}`)
-                        .setLabel('◀️ Previous')
+                        .setLabel('◀️ Prev')
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
@@ -3379,18 +3396,13 @@ client.on('interactionCreate', async (interaction) => {
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
-            if (navRow.components.length > 0) rows.push(navRow);
-            
-            const buyButtons = pageItems.map(item => 
+            navRow.addComponents(
                 new ButtonBuilder()
-                    .setCustomId(`buy_item_${item.id}`)
-                    .setLabel(`${item.name} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
-                    .setStyle(ButtonStyle.Success)
+                    .setCustomId('shop_back_to_categories')
+                    .setLabel('🔙 Categories')
+                    .setStyle(ButtonStyle.Danger)
             );
-            
-            for (let i = 0; i < buyButtons.length; i += 4) {
-                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
-            }
+            rows.push(navRow);
             
             await interaction.update({ embeds: [embed], components: rows });
         }
@@ -3422,12 +3434,23 @@ client.on('interactionCreate', async (interaction) => {
             
             const rows = [];
             
+            const buyButtons = pageItems.map(item => 
+                new ButtonBuilder()
+                    .setCustomId(`buy_item_${item.id}`)
+                    .setLabel(item.name)
+                    .setStyle(ButtonStyle.Secondary)
+            );
+            
+            for (let i = 0; i < buyButtons.length; i += 5) {
+                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 5)));
+            }
+            
             const navRow = new ActionRowBuilder();
             if (page > 0) {
                 navRow.addComponents(
                     new ButtonBuilder()
                         .setCustomId(`shop_decorations_${page - 1}`)
-                        .setLabel('◀️ Previous')
+                        .setLabel('◀️ Prev')
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
@@ -3439,18 +3462,13 @@ client.on('interactionCreate', async (interaction) => {
                         .setStyle(ButtonStyle.Secondary)
                 );
             }
-            if (navRow.components.length > 0) rows.push(navRow);
-            
-            const buyButtons = pageItems.slice(0, 4).map(item => 
+            navRow.addComponents(
                 new ButtonBuilder()
-                    .setCustomId(`buy_item_${item.id}`)
-                    .setLabel(`${item.name.substring(0, 18)} - ${item.price}${item.currency === 'cookies' ? '🍪' : '❄️'}`)
-                    .setStyle(ButtonStyle.Secondary)
+                    .setCustomId('shop_back_to_categories')
+                    .setLabel('🔙 Categories')
+                    .setStyle(ButtonStyle.Danger)
             );
-            
-            for (let i = 0; i < buyButtons.length; i += 4) {
-                rows.push(new ActionRowBuilder().addComponents(buyButtons.slice(i, i + 4)));
-            }
+            rows.push(navRow);
             
             await interaction.update({ embeds: [embed], components: rows });
         }
