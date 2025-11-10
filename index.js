@@ -1500,8 +1500,9 @@ client.on('messageCreate', async (message) => {
                         });
                     }
                     
+                    let achSharp = null;
                     if (hits >= 50) {
-                        const achSharp = grantAchievement(attacker.achievements, 'sharpshooter', 'Sharpshooter', 500);
+                        achSharp = grantAchievement(attacker.achievements, 'sharpshooter', 'Sharpshooter', 500);
                         if (achSharp) {
                             await db.updateUser(message.author.id, { 
                                 achievements: attacker.achievements, 
