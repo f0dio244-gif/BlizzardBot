@@ -38,6 +38,9 @@ async function applyEconomyMultipliers(snowflakes = 0, cookies = 0) {
 
 const pendingConfirmations = new Map();
 const snowballCooldowns = new Map();
+const activePurchases = new Map();
+const duelLobbies = new Map();
+const activeMonsters = new Map();
 
 const shopItems = [
     { id: 'role1', name: '❄️ Winter Warrior', type: 'role', price: 1500, currency: 'snowflakes', roleId: '1432776246919430254' },
@@ -62,6 +65,11 @@ const shopItems = [
     { id: 'snowball_heavy', name: 'Heavy Snowball', type: 'upgrade', price: 400, currency: 'snowflakes', description: '+20% damage' },
     { id: 'lucky_charm', name: '🍀 Lucky Charm', type: 'upgrade', price: 250, currency: 'cookies', description: '+15% reward bonus' },
     { id: 'cookie_magnet', name: '🧲 Cookie Magnet', type: 'upgrade', price: 350, currency: 'cookies', description: '+2 cookies per activity' },
+    { id: 'dodge_master', name: '🥷 Dodge Master', type: 'upgrade', price: 500, currency: 'snowflakes', description: '+15% dodge chance' },
+    { id: 'critical_striker', name: '💥 Critical Striker', type: 'upgrade', price: 600, currency: 'snowflakes', description: '20% chance for 2x damage' },
+    { id: 'fortune_finder', name: '💰 Fortune Finder', type: 'upgrade', price: 450, currency: 'cookies', description: '+25% all rewards' },
+    { id: 'time_bender', name: '⏰ Time Bender', type: 'upgrade', price: 800, currency: 'cookies', description: '-25% cooldown times' },
+    { id: 'iron_will', name: '🛡️ Iron Will', type: 'upgrade', price: 700, currency: 'snowflakes', description: 'Immune to naughty point penalties' },
     { id: 'tree_star', name: '⭐ Tree Star', type: 'decoration', price: 500, currency: 'snowflakes' },
     { id: 'tree_ornament_red', name: '🔴 Red Ornament', type: 'decoration', price: 150, currency: 'snowflakes' },
     { id: 'tree_ornament_blue', name: '🔵 Blue Ornament', type: 'decoration', price: 150, currency: 'snowflakes' },
@@ -429,6 +437,155 @@ async function checkChristmas25thGift() {
             }
         }
     }
+}
+
+async function resolveDuel(lobbyId, channel) {
+    const lobby = duelLobbies.get(lobbyId);
+    if (!lobby) return;
+    
+    const playerIds = Object.keys(lobby.players);
+    
+    if (playerIds.length < 2) {
+        const embed = new EmbedBuilder()
+            .setColor('#FF0000')
+            .setTitle('❄️ Duel Cancelled')
+            .setDescription('Not enough players joined the duel! Minimum 2 players required.')
+            .setTimestamp();
+        
+        await channel.send({ embeds: [embed] });
+        duelLobbies.delete(lobbyId);
+        return;
+    }
+    
+    const weapons = { snowball: '❄️', icicle: '🧊', mittens: '🧤' };
+    const beats = { snowball: 'icicle', icicle: 'mittens', mittens: 'snowball' };
+    
+    const results = {};
+    for (const playerId of playerIds) {
+        const weapon = lobby.players[playerId];
+        if (!results[weapon]) results[weapon] = [];
+        results[weapon].push(playerId);
+    }
+    
+    let winners = [];
+    let weaponCount = Object.keys(results).length;
+    let isTie = false;
+    
+    if (weaponCount === 1 || weaponCount === 3) {
+        isTie = true;
+    } else if (weaponCount === 2) {
+        const [w1, w2] = Object.keys(results);
+        if (beats[w1] === w2) winners = results[w1];
+        else winners = results[w2];
+    }
+    
+    const pot = playerIds.length * lobby.bet;
+    const winPerPlayer = winners.length > 0 ? Math.floor(pot / winners.length) : 0;
+    
+    if (!isTie) {
+        for (const playerId of playerIds) {
+            const user = await db.getUser(playerId);
+            if (winners.includes(playerId)) {
+                await db.updateUser(playerId, { 
+                    snowflakes: user.snowflakes + winPerPlayer - lobby.bet,
+                    duels_won: (user.duels_won || 0) + 1
+                });
+            } else {
+                await db.updateUser(playerId, { 
+                    snowflakes: user.snowflakes - lobby.bet,
+                    duels_lost: (user.duels_lost || 0) + 1
+                });
+            }
+        }
+    }
+    
+    const playerList = await Promise.all(playerIds.map(async id => {
+        const u = await client.users.fetch(id);
+        return `${weapons[lobby.players[id]]} ${u.username}`;
+    }));
+    
+    let description;
+    if (isTie) {
+        description = `**TIE!**\n\n**Players:**\n${playerList.join('\n')}\n\n💰 Everyone gets their bet back! No wins or losses recorded.`;
+    } else {
+        const winnerList = await Promise.all(winners.map(async id => {
+            const u = await client.users.fetch(id);
+            return u.username;
+        }));
+        description = `**Winners: ${winnerList.join(', ')}**\n\n**Players:**\n${playerList.join('\n')}\n\n💰 Pot: ${pot} ❄️\nWinners each receive: ${winPerPlayer} ❄️ (net: +${winPerPlayer - lobby.bet} ❄️)`;
+    }
+    
+    const embed = new EmbedBuilder()
+        .setColor(isTie ? '#FFD700' : '#00FF00')
+        .setTitle('⚔️ Duel Results!')
+        .setDescription(description)
+        .setTimestamp();
+    
+    await channel.send({ embeds: [embed] });
+    duelLobbies.delete(lobbyId);
+}
+
+async function resolveMonster(monsterId, channel) {
+    const monster = activeMonsters.get(monsterId);
+    if (!monster) return;
+    
+    const participantIds = Object.keys(monster.participants);
+    
+    if (participantIds.length === 0) {
+        const embed = new EmbedBuilder()
+            .setColor('#FF0000')
+            .setTitle(`${monster.emoji} Monster Fled!`)
+            .setDescription(`The **${monster.name}** fled! No one attacked it.`)
+            .setTimestamp();
+        
+        await channel.send({ embeds: [embed] });
+        activeMonsters.delete(monsterId);
+        return;
+    }
+    
+    const totalDamage = Object.values(monster.participants).reduce((sum, dmg) => sum + dmg, 0);
+    const wasDefeated = monster.currentHp <= 0;
+    
+    if (wasDefeated) {
+        for (const playerId of participantIds) {
+            const contribution = monster.participants[playerId] / totalDamage;
+            const reward = Math.floor(monster.reward * contribution);
+            const cookieReward = Math.floor(monster.cookieReward * contribution);
+            
+            const user = await db.getUser(playerId);
+            await db.updateUser(playerId, {
+                snowflakes: user.snowflakes + reward,
+                cookies: user.cookies + cookieReward
+            });
+        }
+        
+        const topDamagers = Object.entries(monster.participants)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5);
+        
+        const topList = await Promise.all(topDamagers.map(async ([id, dmg]) => {
+            const u = await client.users.fetch(id);
+            return `${u.username}: ${dmg} damage`;
+        }));
+        
+        const embed = new EmbedBuilder()
+            .setColor('#00FF00')
+            .setTitle(`${monster.emoji} VICTORY!`)
+            .setDescription(`**${monster.name}** has been defeated!\n\n**Participants:** ${participantIds.length}\n**Total Damage:** ${totalDamage}\n\n**Top Fighters:**\n${topList.join('\n')}\n\n💰 Rewards distributed based on contribution!`)
+            .setTimestamp();
+        
+        await channel.send({ embeds: [embed] });
+    } else {
+        const embed = new EmbedBuilder()
+            .setColor('#FF0000')
+            .setTitle(`${monster.emoji} Monster Survived!`)
+            .setDescription(`**${monster.name}** survived the assault!\n\n💪 Remaining HP: ${monster.currentHp}/${monster.maxHp}\n**Total Damage Dealt:** ${totalDamage}\n\nNo rewards this time!`)
+            .setTimestamp();
+        
+        await channel.send({ embeds: [embed] });
+    }
+    
+    activeMonsters.delete(monsterId);
 }
 
 async function triggerAvalanche() {
@@ -805,6 +962,127 @@ client.on('messageCreate', async (message) => {
             setTimeout(() => pendingConfirmations.delete(confirmId), 60000);
         }
         
+        else if (command === 'profit') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Usage: `!profit @user` - Removes 10000❄️ and 2500🍪 but grants 100% snowball accuracy');
+            }
+            
+            const targetUser = await db.getUser(target.id);
+            
+            if (targetUser.profit_mode) {
+                return message.reply(`❌ ${target.username} is already in profit mode!`);
+            }
+            
+            const newSnowflakes = targetUser.snowflakes - 10000;
+            const newCookies = targetUser.cookies - 2500;
+            
+            await db.updateUser(target.id, {
+                snowflakes: newSnowflakes,
+                cookies: newCookies,
+                profit_mode: true
+            });
+            
+            await db.logAdminAction(message.author.id, 'profit_mode_enabled', target.id, { snowflakes: -10000, cookies: -2500 });
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FF0000')
+                .setTitle('💀 PROFIT MODE ACTIVATED')
+                .setDescription(`${target.username} has entered **PROFIT MODE**!`)
+                .addFields(
+                    { name: '📉 Penalties', value: `-10,000 ❄️ Snowflakes\n-2,500 🍪 Cookies`, inline: true },
+                    { name: '📈 Benefits', value: `🎯 **100% Hit Chance** in !snowball`, inline: true },
+                    { name: '💰 New Balance', value: `${newSnowflakes} ❄️\n${newCookies} 🍪`, inline: true }
+                )
+                .setFooter({ text: 'Use !unprofit to remove this status' })
+                .setTimestamp();
+            
+            await message.reply({ embeds: [embed] });
+        }
+        
+        else if (command === 'unprofit') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const target = message.mentions.users.first();
+            if (!target) {
+                return message.reply('❌ Usage: `!unprofit @user` - Removes profit mode status');
+            }
+            
+            const targetUser = await db.getUser(target.id);
+            
+            if (!targetUser.profit_mode) {
+                return message.reply(`❌ ${target.username} is not in profit mode!`);
+            }
+            
+            await db.updateUser(target.id, { profit_mode: false });
+            await db.logAdminAction(message.author.id, 'profit_mode_disabled', target.id, {});
+            
+            await message.reply(`✅ Removed profit mode from ${target.username}. They no longer have 100% snowball accuracy.`);
+        }
+        
+        else if (command === 'spawn') {
+            if (!message.member.permissions.has('Administrator')) {
+                return message.reply('❌ You need administrator permissions to use this command!');
+            }
+            
+            const monsterTypes = [
+                { name: 'Ice Golem', emoji: '🧊', hp: 500, reward: 1000, cookieReward: 200 },
+                { name: 'Frost Dragon', emoji: '🐉', hp: 1000, reward: 2500, cookieReward: 500 },
+                { name: 'Snowman Army', emoji: '⛄', hp: 300, reward: 600, cookieReward: 100 },
+                { name: 'Winter Wolf Pack', emoji: '🐺', hp: 700, reward: 1500, cookieReward: 300 },
+                { name: 'Blizzard Beast', emoji: '❄️', hp: 1500, reward: 4000, cookieReward: 800 }
+            ];
+            
+            const monsterType = monsterTypes[Math.floor(Math.random() * monsterTypes.length)];
+            const monsterId = `monster_${Date.now()}`;
+            
+            const monster = {
+                ...monsterType,
+                id: monsterId,
+                currentHp: monsterType.hp,
+                maxHp: monsterType.hp,
+                participants: {},
+                spawnTime: Date.now()
+            };
+            
+            activeMonsters.set(monsterId, monster);
+            
+            const embed = new EmbedBuilder()
+                .setColor('#FF0000')
+                .setTitle(`${monster.emoji} MONSTER RAID: ${monster.name}!`)
+                .setDescription(`A wild **${monster.name}** has appeared!\n\n💪 HP: ${monster.currentHp}/${monster.maxHp}\n💰 Rewards: ${monster.reward} ❄️ + ${monster.cookieReward} 🍪\n\n**Click Attack to join the battle!**`)
+                .addFields(
+                    { name: '⚔️ Damage', value: 'Each attack deals 50-100 damage', inline: true },
+                    { name: '⏱️ Time Limit', value: '5 minutes', inline: true }
+                )
+                .setFooter({ text: 'Rewards are distributed based on participation!' })
+                .setTimestamp();
+            
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`monster_attack_${monsterId}`)
+                        .setLabel('⚔️ Attack!')
+                        .setStyle(ButtonStyle.Danger)
+                );
+            
+            const msg = await message.reply({ embeds: [embed], components: [row] });
+            monster.messageId = msg.id;
+            monster.channelId = message.channel.id;
+            
+            setTimeout(async () => {
+                if (activeMonsters.has(monsterId)) {
+                    await resolveMonster(monsterId, message.channel);
+                }
+            }, 300000);
+        }
+        
         else if (command === 'snowangel') {
             const cooldownTime = 120000;
             const now = Date.now();
@@ -1104,16 +1382,7 @@ client.on('messageCreate', async (message) => {
         
         else if (command === 'snowball') {
             const now = Date.now();
-            const cooldownAmount = 2000;
-            
-            if (snowballCooldowns.has(message.author.id)) {
-                const expirationTime = snowballCooldowns.get(message.author.id) + cooldownAmount;
-                
-                if (now < expirationTime) {
-                    const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
-                    return message.reply(`❄️ Please wait ${timeLeft} seconds before throwing another snowball!`);
-                }
-            }
+            let cooldownAmount = 2000;
             
             if (!message.mentions.users.size) {
                 return message.reply('❌ You need to mention someone to throw a snowball at! Usage: `!snowball @user`');
@@ -1127,19 +1396,45 @@ client.on('messageCreate', async (message) => {
                 return message.reply('❌ You can\'t throw snowballs at bots!');
             }
             
+            let attacker, targetUser;
+            try {
+                attacker = await db.getUser(message.author.id);
+                targetUser = await db.getUser(target.id);
+            } catch (dbError) {
+                console.error('Snowball DB error (user fetch):', dbError);
+                return message.reply('❌ Database error. Please try again in a moment.');
+            }
+            
+            if (attacker.upgrades && attacker.upgrades.includes('time_bender')) {
+                cooldownAmount = Math.floor(cooldownAmount * 0.75);
+            }
+            
+            if (snowballCooldowns.has(message.author.id)) {
+                const expirationTime = snowballCooldowns.get(message.author.id) + cooldownAmount;
+                if (now < expirationTime) {
+                    const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
+                    return message.reply(`❄️ Please wait ${timeLeft} seconds before throwing another snowball!`);
+                }
+            }
+            
             snowballCooldowns.set(message.author.id, now);
             setTimeout(() => snowballCooldowns.delete(message.author.id), cooldownAmount);
             
             try {
-                const attacker = await db.getUser(message.author.id);
-                const targetUser = await db.getUser(target.id);
-                
                 let accuracy = 0.6;
-                if (attacker.upgrades && attacker.upgrades.includes('snowball_speed')) {
-                    accuracy += 0.1;
+                if (attacker.profit_mode) {
+                    accuracy = 1.0;
+                } else {
+                    if (attacker.upgrades && attacker.upgrades.includes('snowball_speed')) {
+                        accuracy += 0.1;
+                    }
                 }
                 
-                const dodgeChance = 0.2;
+                let dodgeChance = 0.2;
+                if (targetUser.upgrades && targetUser.upgrades.includes('dodge_master')) {
+                    dodgeChance += 0.15;
+                }
+                
                 const hitRoll = Math.random();
                 const dodgeRoll = Math.random();
                 
@@ -1171,7 +1466,19 @@ client.on('messageCreate', async (message) => {
                         damage = Math.floor(damage * 1.2);
                     }
                     
-                    const reward = Math.floor(Math.random() * 20) + 10;
+                    const isCrit = attacker.upgrades && attacker.upgrades.includes('critical_striker') && Math.random() < 0.2;
+                    if (isCrit) {
+                        damage *= 2;
+                    }
+                    
+                    let reward = Math.floor(Math.random() * 20) + 10;
+                    if (attacker.upgrades && attacker.upgrades.includes('lucky_charm')) {
+                        reward = Math.floor(reward * 1.15);
+                    }
+                    if (attacker.upgrades && attacker.upgrades.includes('fortune_finder')) {
+                        reward = Math.floor(reward * 1.25);
+                    }
+                    
                     const adjustedReward = await applyEconomyMultipliers(reward, 0);
                     
                     const hits = (attacker.snowball_hits || 0) + 1;
@@ -1203,10 +1510,15 @@ client.on('messageCreate', async (message) => {
                         }
                     }
                     
+                    let descr = `${message.author.username} threw a snowball at ${target.username}...\n\n🎯 **Direct hit${isCrit ? ' - CRITICAL!' : ''}!** ${damage} damage!\n+${adjustedReward.snowflakes} ❄️`;
+                    if (attacker.profit_mode) {
+                        descr += '\n💀 **PROFIT MODE** - 100% accuracy!';
+                    }
+                    
                     resultEmbed = new EmbedBuilder()
-                        .setColor('#00FF00')
+                        .setColor(isCrit ? '#FF00FF' : '#00FF00')
                         .setTitle('❄️ Snowball Fight!')
-                        .setDescription(`${message.author.username} threw a snowball at ${target.username}...\n\n🎯 **Direct hit!** ${damage} damage!\n+${adjustedReward.snowflakes} ❄️`)
+                        .setDescription(descr)
                         .addFields(
                             { name: '📊 Your Stats', value: `🎯 Hits: ${hits} (${hitRatio}%)\n❌ Misses: ${misses} (${missRatio}%)\n💨 Dodges by others: N/A`, inline: false }
                         )
@@ -1237,9 +1549,9 @@ client.on('messageCreate', async (message) => {
                 await updateTree(message.channel, 3);
                 await message.reply({ embeds: [resultEmbed] });
             } catch (error) {
-                console.error('Error in snowball command:', error);
+                console.error('Snowball combat error:', error.message, error.stack);
                 snowballCooldowns.delete(message.author.id);
-                return message.reply('❌ An error occurred while processing your command. Please try again.');
+                return message.reply('❌ A snowstorm interfered! Please try again.');
             }
         }
         
@@ -1381,51 +1693,73 @@ client.on('messageCreate', async (message) => {
         }
         
         else if (command === 'duel') {
-            if (!message.mentions.users.size) {
-                return message.reply('❌ You need to mention someone to duel! Usage: `!duel @user <bet>`');
-            }
-            
-            const opponent = message.mentions.users.first();
-            if (opponent.id === message.author.id) {
-                return message.reply('❌ You can\'t duel yourself!');
-            }
-            if (opponent.bot) {
-                return message.reply('❌ You can\'t duel bots!');
-            }
-            
-            const bet = parseInt(args[1]);
+            const bet = parseInt(args[0]);
             if (isNaN(bet) || bet < 10) {
-                return message.reply('❌ Please provide a valid bet amount (minimum 10 ❄️)!');
+                return message.reply('❌ Usage: `!duel <bet>` - Creates an open duel lobby (minimum 10 ❄️)');
             }
-            
-            const opponentUser = await db.getUser(opponent.id);
             
             if (user.snowflakes < bet) {
-                return message.reply(`❌ You don't have enough snowflakes! You have ${user.snowflakes} ❄️`);
+                return message.reply(`❌ You don't have enough snowflakes! You have ${user.snowflakes} ❄️, need ${bet} ❄️`);
             }
-            if (opponentUser.snowflakes < bet) {
-                return message.reply(`❌ ${opponent.username} doesn't have enough snowflakes!`);
-            }
+            
+            const lobbyId = `duel_${Date.now()}_${message.author.id}`;
+            const lobby = {
+                creator: message.author.id,
+                bet: bet,
+                players: {},
+                startTime: Date.now(),
+                messageId: null
+            };
+            
+            duelLobbies.set(lobbyId, lobby);
             
             const embed = new EmbedBuilder()
                 .setColor('#FF6B6B')
-                .setTitle('❄️ Frost Duel Challenge!')
-                .setDescription(`${message.author.username} challenges ${opponent.username} to a Winter Duel!\n\n**Game:** Snowball ❄️ beats Icicle 🧊, Icicle 🧊 beats Mittens 🧤, Mittens 🧤 beats Snowball ❄️\n\n💰 Bet: ${bet} ❄️\n\n${opponent.username}, click Accept and choose your weapon!`)
+                .setTitle('❄️ Open Duel Lobby!')
+                .setDescription(`${message.author.username} created a duel lobby!\n\n**Game:** Snowball ❄️ beats Icicle 🧊, Icicle 🧊 beats Mittens 🧤, Mittens 🧤 beats Snowball ❄️\n\n💰 Entry: ${bet} ❄️\n\n**Choose your weapon to join!**\n\n👥 Waiting for players...`)
+                .addFields(
+                    { name: '⏱️ Time Limit', value: '60 seconds', inline: true },
+                    { name: '👤 Players', value: '0/∞', inline: true }
+                )
+                .setFooter({ text: 'Duel starts automatically when time expires or host starts it' })
                 .setTimestamp();
             
             const row = new ActionRowBuilder()
                 .addComponents(
                     new ButtonBuilder()
-                        .setCustomId(`duel_accept_${message.author.id}_${opponent.id}_${bet}`)
-                        .setLabel('✅ Accept Duel')
+                        .setCustomId(`duel_join_${lobbyId}_snowball`)
+                        .setLabel('❄️ Snowball')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId(`duel_join_${lobbyId}_icicle`)
+                        .setLabel('🧊 Icicle')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId(`duel_join_${lobbyId}_mittens`)
+                        .setLabel('🧤 Mittens')
+                        .setStyle(ButtonStyle.Primary)
+                );
+            
+            const row2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`duel_start_${lobbyId}`)
+                        .setLabel('🎮 Start Now')
                         .setStyle(ButtonStyle.Success),
                     new ButtonBuilder()
-                        .setCustomId(`duel_decline_${message.author.id}_${opponent.id}`)
-                        .setLabel('❌ Decline')
+                        .setCustomId(`duel_cancel_${lobbyId}`)
+                        .setLabel('❌ Cancel')
                         .setStyle(ButtonStyle.Danger)
                 );
             
-            await message.reply({ embeds: [embed], components: [row] });
+            const msg = await message.reply({ embeds: [embed], components: [row, row2] });
+            lobby.messageId = msg.id;
+            
+            setTimeout(async () => {
+                if (duelLobbies.has(lobbyId)) {
+                    await resolveDuel(lobbyId, message.channel);
+                }
+            }, 60000);
         }
         
         else if (command === 'achievements') {
@@ -3674,60 +4008,92 @@ client.on('interactionCreate', async (interaction) => {
         
         else if (interaction.customId.startsWith('buy_item_')) {
             const itemId = interaction.customId.replace('buy_item_', '');
-            const item = shopItems.find(i => i.id === itemId);
+            const purchaseKey = `${interaction.user.id}_${itemId}`;
             
-            if (!item) {
-                return interaction.reply({ content: '❌ Item not found!' });
+            if (activePurchases.has(purchaseKey)) {
+                return interaction.reply({ content: '❌ Purchase already in progress! Please wait.', ephemeral: true });
             }
             
-            const user = await db.getUser(interaction.user.id);
-            const currency = item.currency === 'cookies' ? 'cookies' : 'snowflakes';
-            const userBalance = user[currency] || 0;
+            activePurchases.set(purchaseKey, true);
             
-            if (userBalance < item.price) {
-                return interaction.reply({ 
-                    content: `❌ ${interaction.user.username} tried to buy **${item.name}** but doesn't have enough ${currency}! (Has ${userBalance} ${currency === 'snowflakes' ? '❄️' : '🍪'}, needs ${item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'})` 
-                });
-            }
-            
-            if (item.type === 'role') {
-                try {
-                    const role = interaction.guild.roles.cache.get(item.roleId);
-                    if (!role) {
-                        return interaction.reply({ content: '❌ Role not found! Please contact an administrator.' });
+            try {
+                await interaction.deferReply();
+                
+                const item = shopItems.find(i => i.id === itemId);
+                if (!item) {
+                    activePurchases.delete(purchaseKey);
+                    return interaction.editReply({ content: '❌ Item not found!' });
+                }
+                
+                const user = await db.getUser(interaction.user.id);
+                const currency = item.currency === 'cookies' ? 'cookies' : 'snowflakes';
+                const userBalance = user[currency] || 0;
+                
+                if (userBalance < item.price) {
+                    activePurchases.delete(purchaseKey);
+                    return interaction.editReply({ 
+                        content: `❌ Not enough ${currency}! You have ${userBalance} ${currency === 'snowflakes' ? '❄️' : '🍪'}, need ${item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'}` 
+                    });
+                }
+                
+                if (item.type === 'role') {
+                    try {
+                        const role = interaction.guild.roles.cache.get(item.roleId);
+                        if (!role) {
+                            activePurchases.delete(purchaseKey);
+                            return interaction.editReply({ content: '❌ Role not found! Please contact an administrator.' });
+                        }
+                        
+                        if (interaction.member.roles.cache.has(item.roleId)) {
+                            activePurchases.delete(purchaseKey);
+                            return interaction.editReply({ content: `❌ You already have this role!` });
+                        }
+                        
+                        await db.updateUser(interaction.user.id, {
+                            [currency]: userBalance - item.price
+                        });
+                        
+                        await interaction.member.roles.add(role);
+                        
+                        activePurchases.delete(purchaseKey);
+                        await interaction.editReply({ 
+                            content: `✅ **${interaction.user.username}** purchased **${item.name}**! You now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
+                        });
+                    } catch (error) {
+                        console.error('Error granting role:', error);
+                        const currentUser = await db.getUser(interaction.user.id);
+                        await db.updateUser(interaction.user.id, {
+                            [currency]: currentUser[currency] + item.price
+                        });
+                        activePurchases.delete(purchaseKey);
+                        return interaction.editReply({ content: '❌ Failed to grant role. Currency refunded. Make sure the bot has proper permissions.' });
+                    }
+                } else if (item.type === 'upgrade' || item.type === 'decoration') {
+                    if (!user.upgrades) user.upgrades = [];
+                    if (user.upgrades.includes(item.id)) {
+                        activePurchases.delete(purchaseKey);
+                        return interaction.editReply({ content: `❌ You already own this item!` });
                     }
                     
-                    if (interaction.member.roles.cache.has(item.roleId)) {
-                        return interaction.reply({ content: `❌ ${interaction.user.username} already has this role!` });
-                    }
-                    
-                    await interaction.member.roles.add(role);
+                    user.upgrades.push(item.id);
                     await db.updateUser(interaction.user.id, {
+                        upgrades: user.upgrades,
                         [currency]: userBalance - item.price
                     });
                     
-                    await interaction.reply({ 
-                        content: `✅ **${interaction.user.username}** purchased **${item.name}**! They now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
+                    activePurchases.delete(purchaseKey);
+                    await interaction.editReply({ 
+                        content: `✅ **${interaction.user.username}** purchased **${item.name}**! You now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
                     });
-                } catch (error) {
-                    console.error('Error granting role:', error);
-                    return interaction.reply({ content: '❌ Failed to grant role. Make sure the bot has proper permissions.' });
                 }
-            } else if (item.type === 'upgrade' || item.type === 'decoration') {
-                if (!user.upgrades) user.upgrades = [];
-                if (user.upgrades.includes(item.id)) {
-                    return interaction.reply({ content: `❌ ${interaction.user.username} already owns this item!` });
+            } catch (error) {
+                console.error('Shop purchase error:', error);
+                activePurchases.delete(purchaseKey);
+                if (!interaction.replied && !interaction.deferred) {
+                    return interaction.reply({ content: '❌ An error occurred!', ephemeral: true });
+                } else {
+                    return interaction.editReply({ content: '❌ An error occurred!' });
                 }
-                
-                user.upgrades.push(item.id);
-                await db.updateUser(interaction.user.id, {
-                    upgrades: user.upgrades,
-                    [currency]: userBalance - item.price
-                });
-                
-                await interaction.reply({ 
-                    content: `✅ **${interaction.user.username}** purchased **${item.name}**! They now have ${userBalance - item.price} ${currency === 'snowflakes' ? '❄️' : '🍪'} remaining.` 
-                });
             }
         }
         
@@ -3790,6 +4156,85 @@ client.on('interactionCreate', async (interaction) => {
             }
             
             await interaction.update({ embeds: [resultEmbed], components: [] });
+        }
+        
+        else if (interaction.customId.startsWith('duel_join_')) {
+            const parts = interaction.customId.split('_');
+            const lobbyId = parts.slice(2, -1).join('_');
+            const weapon = parts[parts.length - 1];
+            
+            const lobby = duelLobbies.get(lobbyId);
+            if (!lobby) {
+                return interaction.reply({ content: '❌ This duel lobby has expired!', ephemeral: true });
+            }
+            
+            const user = await db.getUser(interaction.user.id);
+            if (user.snowflakes < lobby.bet) {
+                return interaction.reply({ content: `❌ You need ${lobby.bet} ❄️ to join! You have ${user.snowflakes} ❄️`, ephemeral: true });
+            }
+            
+            if (lobby.players[interaction.user.id]) {
+                return interaction.reply({ content: '❌ You already joined this duel!', ephemeral: true });
+            }
+            
+            lobby.players[interaction.user.id] = weapon;
+            
+            await interaction.reply({ content: `✅ You joined with ${weapon === 'snowball' ? '❄️ Snowball' : weapon === 'icicle' ? '🧊 Icicle' : '🧤 Mittens'}!`, ephemeral: true });
+        }
+        
+        else if (interaction.customId.startsWith('duel_start_')) {
+            const lobbyId = interaction.customId.replace('duel_start_', '');
+            const lobby = duelLobbies.get(lobbyId);
+            
+            if (!lobby) {
+                return interaction.reply({ content: '❌ This duel lobby has expired!', ephemeral: true });
+            }
+            
+            if (interaction.user.id !== lobby.creator) {
+                return interaction.reply({ content: '❌ Only the creator can start the duel!', ephemeral: true });
+            }
+            
+            await interaction.update({ content: '🎮 Starting duel...', components: [] });
+            await resolveDuel(lobbyId, interaction.channel);
+        }
+        
+        else if (interaction.customId.startsWith('duel_cancel_')) {
+            const lobbyId = interaction.customId.replace('duel_cancel_', '');
+            const lobby = duelLobbies.get(lobbyId);
+            
+            if (!lobby) {
+                return interaction.reply({ content: '❌ This duel lobby has expired!', ephemeral: true });
+            }
+            
+            if (interaction.user.id !== lobby.creator) {
+                return interaction.reply({ content: '❌ Only the creator can cancel the duel!', ephemeral: true });
+            }
+            
+            duelLobbies.delete(lobbyId);
+            await interaction.update({ content: '❌ Duel cancelled by creator.', embeds: [], components: [] });
+        }
+        
+        else if (interaction.customId.startsWith('monster_attack_')) {
+            const monsterId = interaction.customId.replace('monster_attack_', '');
+            const monster = activeMonsters.get(monsterId);
+            
+            if (!monster) {
+                return interaction.reply({ content: '❌ This monster is no longer active!', ephemeral: true });
+            }
+            
+            const damage = Math.floor(Math.random() * 51) + 50;
+            
+            if (!monster.participants[interaction.user.id]) {
+                monster.participants[interaction.user.id] = 0;
+            }
+            monster.participants[interaction.user.id] += damage;
+            monster.currentHp -= damage;
+            
+            await interaction.reply({ content: `⚔️ You dealt **${damage} damage**! Monster HP: ${Math.max(0, monster.currentHp)}/${monster.maxHp}`, ephemeral: true });
+            
+            if (monster.currentHp <= 0 && activeMonsters.has(monsterId)) {
+                await resolveMonster(monsterId, interaction.channel);
+            }
         }
         
         else if (interaction.customId.startsWith('duel_decline_')) {
